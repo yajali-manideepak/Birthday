@@ -174,7 +174,6 @@ export const LetterScene: React.FC = () => {
                 <p>The chats.</p>
                 <p>The laughs.</p>
                 <p>The walks.</p>
-                <p>The bakery moments.</p>
                 <p>The school days.</p>
                 <p>The board exam preparation (calls & texts day).</p>
                 <p>Those early morning conversations in the cool breeze while coming to college.</p>

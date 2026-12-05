@@ -133,16 +133,8 @@ export const MEMORIES_DATA: PhotoMemory[] = [
     videoSrc: '/assets/videos/college-bus-memory.mp4',
   },
   {
-    id: 'memory-03',
-    tag: 'Memory 03',
-    title: 'Bakery Moments',
-    subtitle: 'Chatting, Eating & Pure Joy',
-    description: 'Friends meeting, chatting, eating at the bakery and laughing about random things...\nThose simple moments were honestly some of the happiest ones.',
-    imageSrc: '/assets/photos/memory-party.jpg',
-  },
-  {
     id: 'memory-04',
-    tag: 'Memory 04',
+    tag: 'Memory 03',
     title: 'Those Calls & Chats',
     subtitle: 'Time Losing Meaning',
     description: 'Those endless calls and chats...\nI never really noticed how quickly time was passing whenever I was talking to you.',
@@ -151,7 +143,7 @@ export const MEMORIES_DATA: PhotoMemory[] = [
   },
   {
     id: 'memory-05',
-    tag: 'Memory 05',
+    tag: 'Memory 04',
     title: 'Early Morning College',
     subtitle: 'Cool Breeze & Gentle Peace',
     description: 'Talking on calls in the cool breeze during those early mornings while coming to college...\nThose moments had a different kind of peace.',
