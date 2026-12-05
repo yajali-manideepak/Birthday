@@ -156,13 +156,14 @@ export const CalendarScene: React.FC = () => {
           Surrounded by Christmas cheer and winter snowfall, touch the dates of December to uncover the magical moment the universe welcomed its sweetest star.
         </p>
 
-        {/* 3D Christmas Frost Calendar Card */}
-        <div className="relative glass-luxury rounded-3xl p-6 sm:p-10 gold-border-glow shadow-2xl max-w-xl mx-auto transition-transform duration-500 hover:scale-[1.01] border border-gold-400/40 overflow-hidden">
-          {/* Subtle frosted snow cap on top border */}
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-white/40 via-cyan-100/60 to-white/40 blur-[1px]" />
+        {/* 3D Christmas Frost Glass Calendar Card */}
+        <div className="relative rounded-3xl p-6 sm:p-10 max-w-xl mx-auto backdrop-blur-2xl bg-gradient-to-br from-white/[0.13] via-sky-100/[0.05] to-black/55 border border-white/25 ring-1 ring-inset ring-gold-300/20 shadow-[0_28px_70px_rgba(0,0,0,0.72),inset_0_1px_1px_rgba(255,255,255,0.34)] transition-transform duration-500 hover:scale-[1.01] overflow-hidden">
+          {/* Specular glass reflection & frosted snow cap on top border */}
+          <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 bg-gradient-to-br from-white/20 via-sky-200/10 to-transparent rounded-full blur-2xl" />
+          <div className="pointer-events-none absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-white/30 via-cyan-100/70 to-white/30" />
           
           {/* Christmas Card Header */}
-          <div className="flex items-center justify-between border-b border-gold-500/25 pb-5 mb-6">
+          <div className="relative z-10 flex items-center justify-between border-b border-white/15 pb-5 mb-6">
             <div className="text-left">
               <div className="flex items-center gap-2">
                 <span className="text-xs uppercase tracking-widest text-emerald-300 font-medium flex items-center gap-1">
@@ -227,16 +228,16 @@ export const CalendarScene: React.FC = () => {
                 <button
                   key={day}
                   onClick={() => handleDayClick(day)}
-                  className={`relative h-11 sm:h-13 rounded-xl flex flex-col items-center justify-center font-mono text-sm sm:text-base transition-all duration-300 cursor-pointer ${
+                  className={`relative h-11 sm:h-13 rounded-xl flex flex-col items-center justify-center font-mono text-sm sm:text-base transition-all duration-300 cursor-pointer backdrop-blur-md ${
                     isTargetDay
-                      ? 'bg-gradient-to-br from-gold-400 via-gold-500 to-amber-600 text-black font-extrabold shadow-[0_0_28px_rgba(212,175,55,0.9)] animate-pulse hover:scale-110 ring-2 ring-gold-200'
+                      ? 'bg-gradient-to-br from-gold-300/95 via-gold-500/90 to-amber-500/95 text-black font-extrabold shadow-[0_0_28px_rgba(212,175,55,0.85),inset_0_1px_1px_rgba(255,255,255,0.6)] animate-pulse hover:scale-110 ring-2 ring-white/50'
                       : isChristmas
-                      ? 'bg-gradient-to-br from-red-600/30 via-emerald-600/20 to-black/50 border border-emerald-400/60 text-emerald-200 shadow-[0_0_15px_rgba(16,185,129,0.3)] hover:scale-105'
+                      ? 'bg-gradient-to-br from-emerald-400/20 via-white/[0.08] to-red-500/20 border border-emerald-300/45 text-emerald-100 shadow-[0_4px_16px_rgba(16,185,129,0.22),inset_0_1px_0_rgba(255,255,255,0.25)] hover:scale-105'
                       : isNewYearEve
-                      ? 'bg-gradient-to-br from-purple-600/30 via-gold-500/20 to-black/50 border border-gold-400/50 text-gold-200 hover:scale-105'
+                      ? 'bg-gradient-to-br from-purple-400/20 via-white/[0.08] to-gold-400/20 border border-gold-300/45 text-gold-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] hover:scale-105'
                       : isSelected
-                      ? 'bg-white/20 text-white font-bold border border-gold-400/60'
-                      : 'text-zinc-300 hover:bg-white/10 hover:text-gold-200 border border-transparent'
+                      ? 'bg-white/20 text-white font-bold border border-gold-300/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]'
+                      : 'bg-white/[0.06] text-zinc-200 border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-white/[0.14] hover:text-gold-200 hover:border-gold-300/45'
                   }`}
                 >
                   {isTargetDay ? (
@@ -279,7 +280,7 @@ export const CalendarScene: React.FC = () => {
 
           {/* Interactive Holiday Note if Christmas or New Year clicked */}
           {holidayNote && (
-            <div className="mt-4 p-3 rounded-2xl bg-black/60 border border-gold-400/30 text-xs sm:text-sm font-serif text-gold-200 animate-fade-in shadow-lg">
+            <div className="relative z-10 mt-4 p-3 rounded-2xl backdrop-blur-lg bg-white/[0.08] border border-white/20 text-xs sm:text-sm font-serif text-gold-200 animate-fade-in shadow-[0_8px_24px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.2)]">
               {holidayNote}
             </div>
           )}

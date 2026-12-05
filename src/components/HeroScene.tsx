@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Heart } from 'lucide-react';
+import { Heart, ExternalLink } from 'lucide-react';
 import { PHOTO_CONFIG } from '../config/photos';
 import { InstagramIcon } from './InstagramIcon';
 import { SecretLock } from './SecretLock';
@@ -69,10 +69,10 @@ export const HeroScene: React.FC<HeroSceneProps> = ({
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] sm:w-[600px] h-[350px] sm:h-[600px] bg-gradient-to-br from-gold-600/15 via-gold-500/10 to-transparent rounded-full blur-3xl pointer-events-none -z-10" />
 
       {/* Top intro decorative line */}
-      <div className="flex items-center gap-3 text-gold-300/80 tracking-[0.3em] uppercase text-xs sm:text-sm font-serif pt-4 animate-fade-in">
+      <div className="flex items-center gap-3 text-gold-300/90 tracking-wide text-xl sm:text-2xl font-handwriting pt-4 animate-fade-in">
         <span className="w-8 sm:w-16 h-[1px] bg-gradient-to-r from-transparent to-gold-400/60" />
-        <span className="flex items-center gap-1.5 font-medium">
-          A Special Birthday Tribute
+        <span className="flex items-center gap-1.5 font-semibold drop-shadow-[0_4px_14px_rgba(212,175,55,0.35)]">
+          Happy Birthday Stella
         </span>
         <span className="w-8 sm:w-16 h-[1px] bg-gradient-to-l from-transparent to-gold-400/60" />
       </div>
@@ -81,25 +81,48 @@ export const HeroScene: React.FC<HeroSceneProps> = ({
           SCENE 1: CINEMATIC OPENING (STELLA, 30 • 12 • 2006, COUNTDOWN)
           ========================================================================= */}
       <div className="flex flex-col items-center my-auto max-w-4xl">
-        {/* Luxury Gold STELLA Heading with 3D depth and shimmer */}
+        {/* Luxury Editorial Gold Stella Heading */}
         <div className="relative group my-4">
-          <h1 className="text-6xl sm:text-8xl md:text-9xl lg:text-[11rem] font-cinzel font-black tracking-wider uppercase select-none gold-metallic-text drop-shadow-[0_15px_35px_rgba(212,175,55,0.45)] transition-transform duration-700 hover:scale-[1.02]">
-            STELLA
-          </h1>
+          <div className="flex items-center justify-center gap-3 sm:gap-5">
+            <span className="text-gold-400/70 text-lg sm:text-2xl select-none">✦</span>
+            <h1 className="text-7xl sm:text-8xl md:text-9xl lg:text-[10.5rem] font-script font-normal tracking-wide select-none gold-metallic-text drop-shadow-[0_14px_32px_rgba(212,175,55,0.45)] transition-transform duration-700 group-hover:scale-[1.02] px-4 py-1">
+              Stella
+            </h1>
+            <span className="text-gold-400/70 text-lg sm:text-2xl select-none">✦</span>
+          </div>
 
           {/* Under-glow reflection line */}
           <div className="w-3/4 mx-auto h-0.5 bg-gradient-to-r from-transparent via-gold-400 to-transparent opacity-75 blur-[1px] mt-1" />
         </div>
 
         {/* Date of Birth */}
-        <p className="text-xl sm:text-2xl md:text-3xl font-serif text-gold-200/90 tracking-[0.35em] font-light mt-3 mb-8">
+        <p className="text-lg sm:text-2xl md:text-3xl font-serif text-gold-200/90 tracking-[0.35em] font-light mt-2 mb-4">
           30 • 12 • 2006
         </p>
 
+        {/* Clickable Instagram Handle (@miss_photophile30) */}
+        <a
+          href={PHOTO_CONFIG.instagramUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Open @miss_photophile30 on Instagram"
+          className="inline-flex items-center gap-2.5 mb-7 px-5 py-2 rounded-full backdrop-blur-md bg-white/[0.07] hover:bg-gold-500/20 border border-gold-400/40 hover:border-gold-300 text-gold-100 hover:text-white shadow-[0_8px_24px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.2)] transition-all duration-300 hover:-translate-y-0.5 cursor-pointer group"
+        >
+          <InstagramIcon size={17} className="text-gold-300 group-hover:scale-110 transition-transform" />
+          <span className="font-sans text-sm sm:text-base font-medium tracking-wider underline decoration-gold-400/40 underline-offset-4 group-hover:decoration-gold-200">
+            {PHOTO_CONFIG.instagram}
+          </span>
+          <ExternalLink size={14} className="text-gold-300/80 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+        </a>
+
         {/* Dynamic Birthday Countdown */}
-        <div className="glass-luxury rounded-2xl sm:rounded-3xl p-6 sm:p-8 gold-border-glow max-w-2xl w-full mx-auto backdrop-blur-2xl">
+        <div className="relative rounded-3xl p-5 sm:p-8 max-w-2xl w-full mx-auto backdrop-blur-2xl bg-gradient-to-b from-white/[0.09] via-gold-500/[0.04] to-black/65 border border-gold-300/35 shadow-[0_24px_65px_rgba(0,0,0,0.75),inset_0_1px_1px_rgba(255,255,255,0.28)] overflow-hidden">
+          {/* Subtle top specular glass reflection */}
+          <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-gold-200/80 to-transparent" />
+          <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-32 bg-gold-300/10 rounded-full blur-2xl" />
+
           {timeLeft.isToday ? (
-            <div className="py-4">
+            <div className="py-4 relative z-10">
               <h3 className="text-2xl sm:text-3xl md:text-4xl font-serif text-gold-300 animate-pulse font-bold">
                 🎉 TODAY IS THE SPECIAL DAY! 🎉
               </h3>
@@ -108,53 +131,38 @@ export const HeroScene: React.FC<HeroSceneProps> = ({
               </p>
             </div>
           ) : (
-            <>
-              <div className="grid grid-cols-4 gap-2 sm:gap-4 md:gap-6 text-center">
-                {/* Days */}
-                <div className="flex flex-col items-center p-2 sm:p-3 rounded-xl bg-black/40 border border-gold-500/20">
-                  <span className="text-2xl sm:text-4xl md:text-5xl font-mono font-bold gold-gradient-text">
-                    {String(timeLeft.days).padStart(2, '0')}
-                  </span>
-                  <span className="text-[10px] sm:text-xs tracking-widest text-zinc-400 uppercase mt-1">
-                    Days
-                  </span>
-                </div>
-
-                {/* Hours */}
-                <div className="flex flex-col items-center p-2 sm:p-3 rounded-xl bg-black/40 border border-gold-500/20">
-                  <span className="text-2xl sm:text-4xl md:text-5xl font-mono font-bold gold-gradient-text">
-                    {String(timeLeft.hours).padStart(2, '0')}
-                  </span>
-                  <span className="text-[10px] sm:text-xs tracking-widest text-zinc-400 uppercase mt-1">
-                    Hours
-                  </span>
-                </div>
-
-                {/* Minutes */}
-                <div className="flex flex-col items-center p-2 sm:p-3 rounded-xl bg-black/40 border border-gold-500/20">
-                  <span className="text-2xl sm:text-4xl md:text-5xl font-mono font-bold gold-gradient-text">
-                    {String(timeLeft.minutes).padStart(2, '0')}
-                  </span>
-                  <span className="text-[10px] sm:text-xs tracking-widest text-zinc-400 uppercase mt-1">
-                    Minutes
-                  </span>
-                </div>
-
-                {/* Seconds */}
-                <div className="flex flex-col items-center p-2 sm:p-3 rounded-xl bg-black/40 border border-gold-500/20">
-                  <span className="text-2xl sm:text-4xl md:text-5xl font-mono font-bold text-gold-300">
-                    {String(timeLeft.seconds).padStart(2, '0')}
-                  </span>
-                  <span className="text-[10px] sm:text-xs tracking-widest text-zinc-400 uppercase mt-1">
-                    Seconds
-                  </span>
-                </div>
+            <div className="relative z-10">
+              <div className="grid grid-cols-4 gap-2 sm:gap-4 text-center">
+                {[
+                  { label: 'Days', value: timeLeft.days, highlight: false },
+                  { label: 'Hours', value: timeLeft.hours, highlight: false },
+                  { label: 'Minutes', value: timeLeft.minutes, highlight: false },
+                  { label: 'Seconds', value: timeLeft.seconds, highlight: true },
+                ].map((unit) => (
+                  <div
+                    key={unit.label}
+                    className="relative flex flex-col items-center justify-center py-3 px-2 sm:py-4 sm:px-3 rounded-2xl bg-gradient-to-b from-white/[0.11] via-black/35 to-black/65 backdrop-blur-md border border-white/15 ring-1 ring-inset ring-gold-300/20 shadow-[0_10px_25px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.22)] overflow-hidden"
+                  >
+                    {/* Split-flap glass crease */}
+                    <div className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-black/45 border-b border-white/10" />
+                    <span
+                      className={`relative text-2xl sm:text-4xl md:text-5xl font-serif font-bold tabular-nums tracking-tight drop-shadow-[0_2px_12px_rgba(245,222,76,0.35)] ${
+                        unit.highlight ? 'text-gold-200' : 'gold-gradient-text'
+                      }`}
+                    >
+                      {String(unit.value).padStart(2, '0')}
+                    </span>
+                    <span className="mt-2 px-2 py-0.5 rounded-full bg-gold-500/10 border border-gold-400/25 text-[9px] sm:text-[11px] font-sans font-medium tracking-[0.2em] text-gold-200/85 uppercase">
+                      {unit.label}
+                    </span>
+                  </div>
+                ))}
               </div>
 
-              <p className="mt-5 text-xs sm:text-sm text-gold-200/70 font-serif italic tracking-wide">
+              <p className="mt-5 text-xs sm:text-sm text-gold-200/80 font-serif italic tracking-wide">
                 "Counting every moment until your special day..."
               </p>
-            </>
+            </div>
           )}
         </div>
 
@@ -172,8 +180,8 @@ export const HeroScene: React.FC<HeroSceneProps> = ({
           <div id="portrait-section" className="flex flex-col items-center max-w-3xl w-full">
             <div className="w-16 h-1 bg-gradient-to-r from-transparent via-gold-400 to-transparent my-6" />
 
-            <h2 className="text-3xl sm:text-5xl md:text-6xl font-cinzel font-bold text-white tracking-wide">
-              HAPPY BIRTHDAY
+            <h2 className="text-4xl sm:text-6xl md:text-7xl font-handwriting font-bold text-white tracking-wide drop-shadow-[0_6px_18px_rgba(212,175,55,0.28)]">
+              Happy Birthday
             </h2>
 
         <h3 className="text-2xl sm:text-4xl font-serif text-gold-300 italic flex items-center gap-2 mt-2">
@@ -214,10 +222,12 @@ export const HeroScene: React.FC<HeroSceneProps> = ({
           href={PHOTO_CONFIG.instagramUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 text-sm sm:text-base font-medium text-gold-200/90 hover:text-gold-100 transition-colors py-1 px-4 rounded-full border border-gold-500/20 hover:border-gold-400/50 bg-black/30 backdrop-blur-sm group"
+          aria-label="Open @miss_photophile30 on Instagram"
+          className="inline-flex items-center gap-2 text-sm sm:text-base font-medium text-gold-100 hover:text-white transition-all py-2 px-5 rounded-full backdrop-blur-md bg-white/[0.07] hover:bg-gold-500/20 border border-gold-400/40 hover:border-gold-300 shadow-[0_8px_24px_rgba(0,0,0,0.4)] cursor-pointer group"
         >
-          <InstagramIcon size={16} className="text-gold-400 group-hover:scale-110 transition-transform" />
-          <span className="tracking-wider">{PHOTO_CONFIG.instagram}</span>
+          <InstagramIcon size={16} className="text-gold-300 group-hover:scale-110 transition-transform" />
+          <span className="tracking-wider underline decoration-gold-400/40 underline-offset-4 group-hover:decoration-gold-200">{PHOTO_CONFIG.instagram}</span>
+          <ExternalLink size={13} className="text-gold-300/80" />
         </a>
       </div>
     </div>

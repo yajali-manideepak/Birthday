@@ -1,4 +1,4 @@
-import { Heart, RotateCcw } from 'lucide-react';
+import { Heart, RotateCcw, ExternalLink } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { PHOTO_CONFIG } from '../config/photos';
 import { InstagramIcon } from './InstagramIcon';
@@ -55,8 +55,8 @@ export const FinalScene: React.FC<FinalSceneProps> = ({ onReplay }) => {
         </div>
 
         {/* Grand Title */}
-        <h2 className="text-4xl sm:text-6xl md:text-7xl font-cinzel font-black gold-metallic-text tracking-wider mt-6 mb-4 drop-shadow-[0_15px_35px_rgba(212,175,55,0.4)]">
-          HAPPY BIRTHDAY STELLA ❤️
+        <h2 className="text-5xl sm:text-7xl md:text-8xl font-handwriting font-bold gold-metallic-text tracking-wide mt-6 mb-4 drop-shadow-[0_15px_35px_rgba(212,175,55,0.4)]">
+          Happy Birthday Stella ❤️
         </h2>
 
         {/* Poetic Lines */}
@@ -78,10 +78,12 @@ export const FinalScene: React.FC<FinalSceneProps> = ({ onReplay }) => {
             href={PHOTO_CONFIG.instagramUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2.5 px-6 py-2 rounded-full glass-luxury border border-gold-400/40 text-gold-200 hover:text-white hover:border-gold-300 transition-all duration-300 shadow-lg text-sm sm:text-base font-serif"
+            aria-label="Open @miss_photophile30 on Instagram"
+            className="inline-flex items-center gap-2.5 px-6 py-2.5 rounded-full backdrop-blur-md bg-white/[0.08] hover:bg-gold-500/20 border border-gold-400/45 text-gold-100 hover:text-white hover:border-gold-300 transition-all duration-300 shadow-lg text-sm sm:text-base font-sans cursor-pointer group"
           >
-            <InstagramIcon size={18} className="text-gold-400" />
-            <span className="tracking-wider">{PHOTO_CONFIG.instagram}</span>
+            <InstagramIcon size={18} className="text-gold-300 group-hover:scale-110 transition-transform" />
+            <span className="tracking-wider underline decoration-gold-400/40 underline-offset-4 group-hover:decoration-gold-200">{PHOTO_CONFIG.instagram}</span>
+            <ExternalLink size={14} className="text-gold-300/80" />
           </a>
         </div>
 
@@ -96,9 +98,9 @@ export const FinalScene: React.FC<FinalSceneProps> = ({ onReplay }) => {
           FINAL ANIMATION & REPLAY EXPERIENCE
           ========================================================================= */}
       <div className="w-full max-w-3xl pt-20 pb-10 border-t border-gold-500/20 mt-20 flex flex-col items-center">
-        {/* Glowing STELLA Title */}
-        <h3 className="text-4xl sm:text-6xl font-cinzel font-black gold-metallic-text tracking-widest uppercase select-none mb-2">
-          STELLA
+        {/* Glowing Stella Title */}
+        <h3 className="text-5xl sm:text-7xl font-serif italic font-bold gold-metallic-text tracking-wide select-none mb-2">
+          Stella
         </h3>
 
         <p className="text-xl sm:text-2xl font-serif text-gold-200 italic mb-4 flex items-center gap-2">
