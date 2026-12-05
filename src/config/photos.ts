@@ -138,8 +138,8 @@ export const MEMORIES_DATA: PhotoMemory[] = [
     title: 'Those Calls & Chats',
     subtitle: 'Time Losing Meaning',
     description: 'Those endless calls and chats...\nI never really noticed how quickly time was passing whenever I was talking to you.',
-    imageSrc: '/assets/photos/stella-car-memory.jpg', // Authentic Black and White photo
-    isBlackAndWhite: true,
+    imageSrc: null,
+    videoSrc: '/assets/videos/stella-chats-calls.mp4',
   },
   {
     id: 'memory-05',

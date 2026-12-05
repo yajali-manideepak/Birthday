@@ -136,6 +136,7 @@ export function App() {
           isOpen={Boolean(selectedPhoto)}
           onClose={handleCloseLightbox}
           imageSrc={selectedPhoto.src}
+          videoSrc={selectedPhoto.videoSrc}
           title={selectedPhoto.title}
           caption={selectedPhoto.caption}
           isBlackAndWhite={selectedPhoto.isBlackAndWhite}
