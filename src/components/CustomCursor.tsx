@@ -175,14 +175,13 @@ function getProtectedRects(): BoxRect[] {
   const rects: BoxRect[] = [];
 
   const nodes = document.querySelectorAll(
-    'img:not([data-stella-buddy-img]), video, iframe, form, .glass-luxury, .glass-card, [role="dialog"] > div, h1, h2, h3, p'
+    'img:not([data-stella-buddy-img]), video, iframe, form, [data-calendar-card], [data-calendar-wish], .glass-luxury, .glass-card, [role="dialog"] > div, h1, h2, h3, p'
   );
 
   nodes.forEach((el) => {
     const r = el.getBoundingClientRect();
     if (r.width < 24 || r.height < 18) return;
     if (r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) return;
-    // Ignore huge full-viewport wrapper backgrounds; keep actual content cards, media & text
     if (r.width > vw * 0.92 && r.height > vh * 0.88) return;
 
     rects.push({
@@ -194,6 +193,36 @@ function getProtectedRects(): BoxRect[] {
   });
 
   return rects;
+}
+
+// Smaller tight hit-check specifically for text/dates/buttons under mini Stella (Projector mode)
+function isOverReadableContent(x: number, y: number): boolean {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const bLeft = x;
+  const bRight = x + 78;
+  const bTop = y - 16;
+  const bBottom = y + 132;
+
+  const nodes = document.querySelectorAll(
+    '[data-calendar-wish], [data-calendar-card], .glass-luxury, .glass-card, p, h1, h2, h3, h4, button, a'
+  );
+
+  for (let i = 0; i < nodes.length; i++) {
+    const el = nodes[i];
+    if (el.closest('[data-stella-buddy-root="true"]')) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 12 || r.height < 10) continue;
+    if (r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) continue;
+    if (r.width > vw * 0.92 && r.height > vh * 0.88) continue;
+
+    const ix = Math.max(0, Math.min(bRight, r.right) - Math.max(bLeft, r.left));
+    const iy = Math.max(0, Math.min(bBottom, r.bottom) - Math.max(bTop, r.top));
+    if (ix * iy > 140) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function overlapAreaWithRects(x: number, y: number, rects: BoxRect[]): number {
@@ -360,6 +389,7 @@ export const CustomCursor: React.FC = () => {
   const [speechBubble, setSpeechBubble] = useState<string | null>(null);
   const [isImpressed, setIsImpressed] = useState<boolean>(false);
   const [isDraggingUI, setIsDraggingUI] = useState<boolean>(false);
+  const [isOverText, setIsOverText] = useState<boolean>(false);
 
   const [isHovered, setIsHovered] = useState(false);
   const [isClicking, setIsClicking] = useState(false);
@@ -759,12 +789,15 @@ export const CustomCursor: React.FC = () => {
         const rects = getProtectedRects();
         const rawClick = clampToSafe(e.clientX - 30, e.clientY - 50);
 
-        // If user clicked directly on text/message card, walk beside that block instead of covering text
-        if (overlapAreaWithRects(rawClick.x, rawClick.y, rects) > 2500 && target) {
-          const block = (target.closest('.glass-luxury, .glass-card, p, h2, h3') || target) as HTMLElement;
+        // If user clicked on a card, calendar date, or text, step neatly beside it so nothing underneath is covered
+        if (overlapAreaWithRects(rawClick.x, rawClick.y, rects) > 1200 && target) {
+          const block = (target.closest(
+            '[data-calendar-card], [data-calendar-wish], .glass-luxury, .glass-card, p, h2, h3'
+          ) || target) as HTMLElement;
           const beside = placeBesideTarget(block.getBoundingClientRect(), rects);
           ref.goalX = beside.x;
           ref.goalY = beside.y;
+          ref.facing = beside.x > block.getBoundingClientRect().left ? 1 : -1;
         } else {
           ref.goalX = rawClick.x;
           ref.goalY = rawClick.y;
@@ -774,7 +807,16 @@ export const CustomCursor: React.FC = () => {
         ref.speechUntil = now + 2200;
 
         if (target?.closest('[data-calendar-day30="true"]')) {
-          setSpeechBubble('🎉 Yay!! Look what popped up below! ✨');
+          setSpeechBubble('🎉 Yay!! Look what popped up! ✨');
+        } else if (target?.closest('[data-calendar-card]')) {
+          const btnText = target.closest('button')?.textContent?.trim();
+          if (btnText?.startsWith('25')) {
+            setSpeechBubble('🎄 Merry Christmas, Stella!');
+          } else if (btnText?.startsWith('31')) {
+            setSpeechBubble('🎆 Happy New Year ahead!');
+          } else {
+            setSpeechBubble(CLICK_ARRIVE_LINES[ref.cycleCounter % CLICK_ARRIVE_LINES.length]);
+          }
         } else {
           setSpeechBubble(CLICK_ARRIVE_LINES[ref.cycleCounter % CLICK_ARRIVE_LINES.length]);
         }
@@ -929,20 +971,23 @@ export const CustomCursor: React.FC = () => {
         ref.angryLastStage = 'none';
       }
 
-      // Periodically ensure Stella NEVER stays parked on top of an opened photo/Lightbox/text message
-      if (
-        !ref.isDragging &&
-        angryStage === 'none' &&
-        mode === 'idle' &&
-        now > ref.clickHoldUntil &&
-        now - ref.lastOverlapCheckAt > 650
-      ) {
+      // Periodically ensure Stella clears opened content & activates projector transparency over text
+      if (now - ref.lastOverlapCheckAt > 180) {
         ref.lastOverlapCheckAt = now;
-        const rects = getProtectedRects();
-        if (overlapAreaWithRects(ref.goalX, ref.goalY, rects) > 1200) {
-          const clean = findCleanSpot(rects, ref.goalY);
-          ref.goalX = clean.x;
-          ref.goalY = clean.y;
+        setIsOverText(!ref.isDragging && mode === 'idle' && isOverReadableContent(ref.x, ref.y));
+
+        if (
+          !ref.isDragging &&
+          angryStage === 'none' &&
+          mode === 'idle' &&
+          now > ref.clickHoldUntil
+        ) {
+          const rects = getProtectedRects();
+          if (overlapAreaWithRects(ref.goalX, ref.goalY, rects) > 1200) {
+            const clean = findCleanSpot(rects, ref.goalY);
+            ref.goalX = clean.x;
+            ref.goalY = clean.y;
+          }
         }
       }
 
@@ -1510,7 +1555,9 @@ export const CustomCursor: React.FC = () => {
         )}
 
         <div
-          className="relative w-16 sm:w-[78px]"
+          className={`relative w-16 sm:w-[78px] transition-opacity duration-200 ${
+            isOverText ? 'opacity-25' : 'opacity-100'
+          }`}
           style={{
             transform: `translateY(${buddy.hopY}px) rotate(${buddy.tilt}deg) scaleX(${
               buddy.facing * buddy.stretchX * (isImpressed ? 1.08 : 1)

@@ -95,23 +95,9 @@ export const FinalScene: React.FC<FinalSceneProps> = ({ onReplay }) => {
       </div>
 
       {/* =========================================================================
-          FINAL ANIMATION & REPLAY EXPERIENCE
+          FINAL REPLAY ACTION
           ========================================================================= */}
-      <div className="w-full max-w-3xl pt-20 pb-10 border-t border-gold-500/20 mt-20 flex flex-col items-center">
-        {/* Glowing Stella Title */}
-        <h3 className="text-5xl sm:text-7xl font-serif italic font-bold gold-metallic-text tracking-wide select-none mb-2">
-          Stella
-        </h3>
-
-        <p className="text-xl sm:text-2xl font-serif text-gold-200 italic mb-4 flex items-center gap-2">
-          Happy Birthday
-          <Heart size={18} className="fill-red-500 text-red-500 inline-block" />
-        </p>
-
-        <p className="font-mono text-xs sm:text-sm tracking-[0.3em] text-zinc-400 uppercase mb-8">
-          30 • 12 • 2006 → Forever Special
-        </p>
-
+      <div className="w-full max-w-3xl pt-12 pb-10 border-t border-gold-500/20 mt-16 flex flex-col items-center">
         {/* Replay Button */}
         <button
           onClick={onReplay}

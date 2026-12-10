@@ -19,6 +19,20 @@ export const CalendarScene: React.FC = () => {
   const [isRevealed, setIsRevealed] = useState<boolean>(false);
   const [holidayNote, setHolidayNote] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const pushedHistoryRef = useRef<boolean>(false);
+
+  // Return to Calendar when using browser Back navigation
+  useEffect(() => {
+    const handlePopState = () => {
+      if (pushedHistoryRef.current) {
+        pushedHistoryRef.current = false;
+        setIsRevealed(false);
+        setSelectedDay(null);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   // December 2006 started on a Friday (Dec 1, 2006 was Friday)
   // Blank leading slots for Dec 2006 = 5 (Sun, Mon, Tue, Wed, Thu)
@@ -43,7 +57,6 @@ export const CalendarScene: React.FC = () => {
     };
     window.addEventListener('resize', handleResize);
 
-    // Generate Christmas & New Year snowflakes
     const flakeCount = 75;
     const flakes: Snowflake[] = Array.from({ length: flakeCount }).map(() => ({
       x: Math.random() * w,
@@ -53,7 +66,7 @@ export const CalendarScene: React.FC = () => {
       wind: (Math.random() - 0.5) * 0.5,
       angle: Math.random() * Math.PI * 2,
       alpha: Math.random() * 0.7 + 0.3,
-      isGolden: Math.random() < 0.2, // 20% sparkling golden flakes
+      isGolden: Math.random() < 0.2,
     }));
 
     const render = () => {
@@ -65,7 +78,6 @@ export const CalendarScene: React.FC = () => {
         flake.y += flake.speed;
         flake.x += Math.sin(flake.angle) * 0.8 + flake.wind;
 
-        // Wrap around screen
         if (flake.y > h) {
           flake.y = -10;
           flake.x = Math.random() * w;
@@ -86,7 +98,7 @@ export const CalendarScene: React.FC = () => {
           ctx.shadowBlur = 4;
         }
         ctx.fill();
-        ctx.shadowBlur = 0; // reset
+        ctx.shadowBlur = 0;
       }
 
       animId = requestAnimationFrame(render);
@@ -102,14 +114,16 @@ export const CalendarScene: React.FC = () => {
 
   const handleDayClick = (day: number) => {
     setSelectedDay(day);
-    // REMOVED synthAudio.playPop() - User requested to remove the pop sound completely!
 
     if (day === 30) {
       setIsRevealed(true);
       setHolidayNote(null);
-      synthAudio.playChime(); // Gentle magical chime on Stella's special day
+      if (!pushedHistoryRef.current) {
+        window.history.pushState({ stellaCalendarRevealed: true }, '');
+        pushedHistoryRef.current = true;
+      }
+      synthAudio.playChime();
 
-      // Trigger golden fireworks / confetti
       confetti({
         particleCount: 110,
         spread: 90,
@@ -118,10 +132,12 @@ export const CalendarScene: React.FC = () => {
       });
     } else if (day === 25) {
       setIsRevealed(false);
-      setHolidayNote('🎄 Merry Christmas! A season of fairy lights, peace, warmth, and joyful blessings.');
+      setHolidayNote('🎄 Merry Christmas, Stella! Wishing you warmth, joy, and endless smiles.');
+      synthAudio.playChime();
     } else if (day === 31) {
       setIsRevealed(false);
-      setHolidayNote("🎆 New Year's Eve! Counting down to wonderful new dreams and bright horizons.");
+      setHolidayNote('🎆 Happy New Year, Stella! May your year ahead sparkle with dreams come true.');
+      synthAudio.playChime();
     } else {
       setIsRevealed(false);
       setHolidayNote(null);
@@ -144,164 +160,124 @@ export const CalendarScene: React.FC = () => {
       <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[340px] sm:w-[600px] h-[340px] sm:h-[600px] bg-gradient-to-tr from-emerald-600/10 via-gold-500/10 to-red-600/10 rounded-full blur-[110px] pointer-events-none -z-10" />
 
       <div className="max-w-4xl w-full mx-auto text-center relative z-10">
-        {/* Festive Holiday Badge */}
-        <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-gradient-to-r from-emerald-950/50 via-black/60 to-rose-950/50 border border-gold-500/40 text-gold-200 text-xs sm:text-sm font-serif mb-6 shadow-lg backdrop-blur-md">
-          <span className="text-base">🎄</span>
-          <span className="tracking-wider">Christmas & Holiday Season • December 2006</span>
-          <span className="text-base">❄️</span>
-        </div>
-
-        {/* Section Heading with Holiday Touch */}
-        <h2 className="text-3xl sm:text-5xl md:text-6xl font-cinzel font-bold text-white mb-3">
+        {/* Section Heading */}
+        <h2 className="text-3xl sm:text-5xl md:text-6xl font-cinzel font-bold text-white mb-10">
           The Magic of <span className="gold-metallic-text">December 2006</span> ❄️
         </h2>
-        <p className="text-zinc-300 font-light text-sm sm:text-base max-w-xl mx-auto mb-10 leading-relaxed">
-          Surrounded by Christmas cheer and winter snowfall, touch the dates of December to uncover the magical moment the universe welcomed its sweetest star.
-        </p>
 
-        {/* 3D Christmas Frost Glass Calendar Card */}
-        <div className="relative rounded-3xl p-6 sm:p-10 max-w-xl mx-auto backdrop-blur-2xl bg-gradient-to-br from-white/[0.13] via-sky-100/[0.05] to-black/55 border border-white/25 ring-1 ring-inset ring-gold-300/20 shadow-[0_28px_70px_rgba(0,0,0,0.72),inset_0_1px_1px_rgba(255,255,255,0.34)] transition-transform duration-500 hover:scale-[1.01] overflow-hidden">
-          {/* Specular glass reflection & frosted snow cap on top border */}
-          <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 bg-gradient-to-br from-white/20 via-sky-200/10 to-transparent rounded-full blur-2xl" />
-          <div className="pointer-events-none absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-white/30 via-cyan-100/70 to-white/30" />
-          
-          {/* Christmas Card Header */}
-          <div className="relative z-10 flex items-center justify-between border-b border-white/15 pb-5 mb-6">
-            <div className="text-left">
-              <div className="flex items-center gap-2">
-                <span className="text-xs uppercase tracking-widest text-emerald-300 font-medium flex items-center gap-1">
-                  <span>🎄</span> Holiday Edition
-                </span>
-                <span className="text-zinc-500 text-xs">•</span>
-                <span className="text-xs text-gold-300 font-mono tracking-wider">Winter Snow</span>
-              </div>
-              <h3 className="text-2xl sm:text-3xl font-serif font-bold text-white tracking-wide mt-1 flex items-center gap-2">
+        {!isRevealed ? (
+          /* 3D Christmas Frost Glass Calendar Card */
+          <div
+            data-calendar-card="true"
+            className="relative rounded-3xl p-6 sm:p-10 max-w-xl mx-auto backdrop-blur-2xl bg-gradient-to-br from-white/[0.13] via-sky-100/[0.05] to-black/55 border border-white/25 ring-1 ring-inset ring-gold-300/20 shadow-[0_28px_70px_rgba(0,0,0,0.72),inset_0_1px_1px_rgba(255,255,255,0.34)] transition-transform duration-500 hover:scale-[1.01] overflow-hidden animate-fade-in"
+          >
+            {/* Specular glass reflection & frosted snow cap on top border */}
+            <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 bg-gradient-to-br from-white/20 via-sky-200/10 to-transparent rounded-full blur-2xl" />
+            <div className="pointer-events-none absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-white/30 via-cyan-100/70 to-white/30" />
+
+            {/* Calendar Header */}
+            <div className="relative z-10 flex items-center justify-center border-b border-white/15 pb-5 mb-6">
+              <h3 className="text-2xl sm:text-3xl font-serif font-bold text-white tracking-wide flex items-center gap-2">
                 DECEMBER <span className="text-gold-300">2006</span> ❄️
               </h3>
             </div>
 
-            {/* In header: Stella's photo or festive ornament icon */}
-            {isRevealed ? (
+            {/* Days of Week */}
+            <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-3 text-center">
+              {['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].map((d) => (
+                <span key={d} className="text-[10px] sm:text-xs font-semibold text-zinc-400 tracking-wider">
+                  {d}
+                </span>
+              ))}
+            </div>
+
+            {/* Calendar Grid */}
+            <div className="grid grid-cols-7 gap-1.5 sm:gap-2 text-center">
+              {/* Blank leading slots */}
+              {Array.from({ length: blankDays }).map((_, i) => (
+                <div key={`blank-${i}`} className="h-10 sm:h-12 rounded-xl" />
+              ))}
+
+              {/* Days 1 to 31 */}
+              {Array.from({ length: totalDays }).map((_, i) => {
+                const day = i + 1;
+                const isTargetDay = day === 30;
+                const isChristmas = day === 25;
+                const isNewYearEve = day === 31;
+                const isSelected = selectedDay === day;
+
+                return (
+                  <button
+                    key={day}
+                    data-calendar-day30={isTargetDay ? 'true' : undefined}
+                    onClick={() => handleDayClick(day)}
+                    className={`relative h-11 sm:h-13 rounded-xl flex flex-col items-center justify-center font-mono text-sm sm:text-base transition-all duration-300 cursor-pointer backdrop-blur-md ${
+                      isTargetDay
+                        ? 'bg-gradient-to-br from-gold-300/95 via-gold-500/90 to-amber-500/95 text-black font-extrabold shadow-[0_0_28px_rgba(212,175,55,0.85),inset_0_1px_1px_rgba(255,255,255,0.6)] animate-pulse hover:scale-110 ring-2 ring-white/50'
+                        : isChristmas
+                        ? 'bg-gradient-to-br from-emerald-400/20 via-white/[0.08] to-red-500/20 border border-emerald-300/45 text-emerald-100 shadow-[0_4px_16px_rgba(16,185,129,0.22),inset_0_1px_0_rgba(255,255,255,0.25)] hover:scale-105'
+                        : isNewYearEve
+                        ? 'bg-gradient-to-br from-purple-400/20 via-white/[0.08] to-gold-400/20 border border-gold-300/45 text-gold-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] hover:scale-105'
+                        : isSelected
+                        ? 'bg-white/20 text-white font-bold border border-gold-300/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]'
+                        : 'bg-white/[0.06] text-zinc-200 border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-white/[0.14] hover:text-gold-200 hover:border-gold-300/45'
+                    }`}
+                  >
+                    {isTargetDay ? (
+                      <div className="flex flex-col items-center leading-none">
+                        <div className="flex items-center gap-0.5">
+                          <span className="font-black text-sm sm:text-base">30</span>
+                          <span className="text-[11px] sm:text-xs">🎂</span>
+                        </div>
+                        <span className="text-[8px] font-sans font-bold tracking-tighter uppercase text-amber-950 mt-0.5">
+                          Stella
+                        </span>
+                      </div>
+                    ) : isChristmas ? (
+                      <div className="flex flex-col items-center leading-none">
+                        <div className="flex items-center gap-0.5">
+                          <span className="font-bold text-xs sm:text-sm text-white">25</span>
+                          <span className="text-[10px]">🎄</span>
+                        </div>
+                        <span className="text-[7px] font-sans tracking-tight text-emerald-300 uppercase">
+                          Xmas
+                        </span>
+                      </div>
+                    ) : isNewYearEve ? (
+                      <div className="flex flex-col items-center leading-none">
+                        <div className="flex items-center gap-0.5">
+                          <span className="font-bold text-xs sm:text-sm text-white">31</span>
+                          <span className="text-[10px]">🎆</span>
+                        </div>
+                        <span className="text-[7px] font-sans tracking-tight text-gold-300 uppercase">
+                          Eve
+                        </span>
+                      </div>
+                    ) : (
+                      <span>{day}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Small Wish Pill Right Inside Calendar When Christmas (25) or New Year (31) Clicked */}
+            {holidayNote && (
               <div
-                className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden border-2 border-gold-400 shadow-[0_0_25px_rgba(212,175,55,0.7)] animate-fade-in relative group cursor-pointer ring-2 ring-gold-300/60"
-                title="Stella with Car"
+                data-calendar-wish="true"
+                className="relative z-10 mt-5 px-4 py-2.5 rounded-2xl backdrop-blur-lg bg-white/[0.08] border border-gold-300/30 text-xs sm:text-sm font-serif text-gold-200 animate-fade-in shadow-[0_8px_24px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.2)]"
               >
-                <img
-                  src={PHOTO_CONFIG.carMemoryPhoto}
-                  alt="Stella with car"
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" />
-              </div>
-            ) : (
-              <div
-                className="p-3 rounded-2xl bg-gradient-to-br from-emerald-500/15 via-gold-500/15 to-rose-500/15 border border-gold-400/40 text-gold-300 flex items-center justify-center shadow-inner"
-                title="Holiday December"
-              >
-                <span className="text-2xl">🎅</span>
+                {holidayNote}
               </div>
             )}
           </div>
-
-          {/* Days of Week */}
-          <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-3 text-center">
-            {['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].map((d) => (
-              <span key={d} className="text-[10px] sm:text-xs font-semibold text-zinc-400 tracking-wider">
-                {d}
-              </span>
-            ))}
-          </div>
-
-          {/* Calendar Grid */}
-          <div className="grid grid-cols-7 gap-1.5 sm:gap-2 text-center">
-            {/* Blank leading slots */}
-            {Array.from({ length: blankDays }).map((_, i) => (
-              <div key={`blank-${i}`} className="h-10 sm:h-12 rounded-xl" />
-            ))}
-
-            {/* Days 1 to 31 */}
-            {Array.from({ length: totalDays }).map((_, i) => {
-              const day = i + 1;
-              const isTargetDay = day === 30;
-              const isChristmas = day === 25;
-              const isNewYearEve = day === 31;
-              const isSelected = selectedDay === day;
-
-              return (
-                <button
-                  key={day}
-                  data-calendar-day30={isTargetDay ? 'true' : undefined}
-                  onClick={() => handleDayClick(day)}
-                  className={`relative h-11 sm:h-13 rounded-xl flex flex-col items-center justify-center font-mono text-sm sm:text-base transition-all duration-300 cursor-pointer backdrop-blur-md ${
-                    isTargetDay
-                      ? 'bg-gradient-to-br from-gold-300/95 via-gold-500/90 to-amber-500/95 text-black font-extrabold shadow-[0_0_28px_rgba(212,175,55,0.85),inset_0_1px_1px_rgba(255,255,255,0.6)] animate-pulse hover:scale-110 ring-2 ring-white/50'
-                      : isChristmas
-                      ? 'bg-gradient-to-br from-emerald-400/20 via-white/[0.08] to-red-500/20 border border-emerald-300/45 text-emerald-100 shadow-[0_4px_16px_rgba(16,185,129,0.22),inset_0_1px_0_rgba(255,255,255,0.25)] hover:scale-105'
-                      : isNewYearEve
-                      ? 'bg-gradient-to-br from-purple-400/20 via-white/[0.08] to-gold-400/20 border border-gold-300/45 text-gold-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] hover:scale-105'
-                      : isSelected
-                      ? 'bg-white/20 text-white font-bold border border-gold-300/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]'
-                      : 'bg-white/[0.06] text-zinc-200 border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-white/[0.14] hover:text-gold-200 hover:border-gold-300/45'
-                  }`}
-                >
-                  {isTargetDay ? (
-                    <div className="flex flex-col items-center leading-none">
-                      <div className="flex items-center gap-0.5">
-                        <span className="font-black text-sm sm:text-base">30</span>
-                        <span className="text-[11px] sm:text-xs">🎂</span>
-                      </div>
-                      <span className="text-[8px] font-sans font-bold tracking-tighter uppercase text-amber-950 mt-0.5">
-                        Stella
-                      </span>
-                    </div>
-                  ) : isChristmas ? (
-                    <div className="flex flex-col items-center leading-none">
-                      <div className="flex items-center gap-0.5">
-                        <span className="font-bold text-xs sm:text-sm text-white">25</span>
-                        <span className="text-[10px]">🎄</span>
-                      </div>
-                      <span className="text-[7px] font-sans tracking-tight text-emerald-300 uppercase">
-                        Xmas
-                      </span>
-                    </div>
-                  ) : isNewYearEve ? (
-                    <div className="flex flex-col items-center leading-none">
-                      <div className="flex items-center gap-0.5">
-                        <span className="font-bold text-xs sm:text-sm text-white">31</span>
-                        <span className="text-[10px]">🎆</span>
-                      </div>
-                      <span className="text-[7px] font-sans tracking-tight text-gold-300 uppercase">
-                        Eve
-                      </span>
-                    </div>
-                  ) : (
-                    <span>{day}</span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Interactive Holiday Note if Christmas or New Year clicked */}
-          {holidayNote && (
-            <div className="relative z-10 mt-4 p-3 rounded-2xl backdrop-blur-lg bg-white/[0.08] border border-white/20 text-xs sm:text-sm font-serif text-gold-200 animate-fade-in shadow-[0_8px_24px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.2)]">
-              {holidayNote}
-            </div>
-          )}
-
-          {/* Modal bottom spacing */}
-          <div className="mt-4" />
-        </div>
-
-        {/* Revealed Memory Card when Dec 30 is clicked: Stella's Photo Only */}
-        {isRevealed && (
-          <div className="mt-12 glass-luxury rounded-3xl p-6 sm:p-10 border border-gold-400/50 shadow-[0_0_50px_rgba(212,175,55,0.3)] max-w-2xl mx-auto animate-fade-in text-center relative overflow-hidden">
-            {/* Quote */}
+        ) : (
+          /* Revealed Memory Card Replaces Calendar In-Place when Dec 30 is clicked (No Back button overlay) */
+          <div className="glass-luxury rounded-3xl p-6 sm:p-10 border border-gold-400/50 shadow-[0_0_50px_rgba(212,175,55,0.3)] max-w-2xl mx-auto animate-fade-in text-center relative overflow-hidden">
             <p className="text-lg sm:text-2xl font-serif italic text-gold-200 leading-relaxed">
               "And on this beautiful December day, the world got a little brighter..."
             </p>
 
-            {/* Date highlight */}
             <div className="my-6">
               <h4 className="text-3xl sm:text-5xl font-cinzel font-black gold-metallic-text tracking-wider">
                 30 DECEMBER 2006
@@ -311,7 +287,6 @@ export const CalendarScene: React.FC = () => {
               </p>
             </div>
 
-            {/* Single Showcase: Stella's Photo */}
             <div className="my-6 max-w-sm sm:max-w-md mx-auto">
               <div className="relative rounded-3xl overflow-hidden p-1.5 bg-gradient-to-tr from-gold-300 via-gold-500 to-amber-700 shadow-[0_0_40px_rgba(212,175,55,0.4)] group">
                 <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-black/60">
