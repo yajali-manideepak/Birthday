@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Calendar as CalendarIcon, Heart, Sparkles } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { PHOTO_CONFIG } from '../config/photos';
 import { synthAudio } from '../utils/soundSynthesizer';
@@ -130,7 +129,11 @@ export const CalendarScene: React.FC = () => {
   };
 
   return (
-    <section id="calendar-section" className="relative min-h-screen py-24 px-4 flex flex-col items-center justify-center z-10 overflow-hidden">
+    <section
+      id="calendar-section"
+      data-calendar-revealed={isRevealed ? 'true' : 'false'}
+      className="relative min-h-screen py-24 px-4 flex flex-col items-center justify-center z-10 overflow-hidden"
+    >
       {/* Christmas & New Year Snowing Effect Background Canvas */}
       <canvas
         ref={canvasRef}
@@ -227,6 +230,7 @@ export const CalendarScene: React.FC = () => {
               return (
                 <button
                   key={day}
+                  data-calendar-day30={isTargetDay ? 'true' : undefined}
                   onClick={() => handleDayClick(day)}
                   className={`relative h-11 sm:h-13 rounded-xl flex flex-col items-center justify-center font-mono text-sm sm:text-base transition-all duration-300 cursor-pointer backdrop-blur-md ${
                     isTargetDay
@@ -285,20 +289,13 @@ export const CalendarScene: React.FC = () => {
             </div>
           )}
 
-          {/* Calendar Footer Festive Hint */}
-          <div className="mt-6 pt-4 border-t border-gold-500/15 flex flex-wrap items-center justify-center gap-2 text-xs text-gold-300/90 font-serif">
-            <span className="w-2 h-2 rounded-full bg-gold-400 animate-ping" />
-            <span>Click Date 30 to unveil Stella's memorable birthday photo 🎁</span>
-          </div>
+          {/* Modal bottom spacing */}
+          <div className="mt-4" />
         </div>
 
         {/* Revealed Memory Card when Dec 30 is clicked: Stella's Photo Only */}
         {isRevealed && (
           <div className="mt-12 glass-luxury rounded-3xl p-6 sm:p-10 border border-gold-400/50 shadow-[0_0_50px_rgba(212,175,55,0.3)] max-w-2xl mx-auto animate-fade-in text-center relative overflow-hidden">
-            {/* Soft Christmas snow accents */}
-            <div className="absolute top-2 right-4 text-xl opacity-60">❄️</div>
-            <div className="absolute top-2 left-4 text-xl opacity-60">✨</div>
-
             {/* Quote */}
             <p className="text-lg sm:text-2xl font-serif italic text-gold-200 leading-relaxed">
               "And on this beautiful December day, the world got a little brighter..."
@@ -311,7 +308,6 @@ export const CalendarScene: React.FC = () => {
               </h4>
               <p className="text-base sm:text-xl font-serif text-white/90 mt-2 flex items-center justify-center gap-2">
                 The day <span className="text-gold-300 font-bold tracking-widest">STELLA</span> was born
-                <Heart size={20} className="fill-red-500 text-red-500 inline-block animate-pulse" />
               </p>
             </div>
 
@@ -324,17 +320,7 @@ export const CalendarScene: React.FC = () => {
                     alt="Stella with car"
                     className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 bw-authentic"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent pointer-events-none" />
-                  <div className="absolute bottom-3 left-3 right-3 px-4 py-2 rounded-xl bg-black/75 backdrop-blur-md border border-gold-500/30 text-left flex items-center justify-between">
-                    <div>
-                      <span className="text-[10px] font-mono text-gold-400 uppercase tracking-widest block">
-                        Memorable Classic
-                      </span>
-                      <span className="text-sm font-serif text-white font-medium">
-                        Stella with Car
-                      </span>
-                    </div>
-                  </div>
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent pointer-events-none" />
                 </div>
               </div>
             </div>

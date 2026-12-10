@@ -76,10 +76,10 @@ export const MemoriesScene: React.FC<MemoriesSceneProps> = ({ onOpenLightbox }) 
                 <div>
                   {/* Video, Photo, or Elegant Animated Placeholder */}
                   {hasVideo ? (
-                    <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden mb-5 bg-black/80 border border-gold-400/50 shadow-xl group/video">
+                    <div className="relative w-full h-64 sm:h-72 rounded-xl overflow-hidden mb-5 bg-black/90 border border-gold-400/50 shadow-xl group/video flex items-center justify-center">
                       <video
                         src={memory.videoSrc}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-contain"
                         autoPlay
                         loop
                         muted

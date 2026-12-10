@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ParticleBackground } from './components/ParticleBackground';
-import { HeroScene } from './components/HeroScene';
+import { SecretLock } from './components/SecretLock';
 import { CalendarScene } from './components/CalendarScene';
 import { BirthdayCakeScene } from './components/BirthdayCakeScene';
 import { MemoriesScene } from './components/MemoriesScene';
@@ -32,11 +32,8 @@ export function App() {
   const handleUnlock = () => {
     setIsUnlocked(true);
     setTimeout(() => {
-      const revealEl = document.getElementById('birthday-reveal');
-      if (revealEl) {
-        revealEl.scrollIntoView({ behavior: 'smooth' });
-      }
-    }, 400);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 100);
   };
 
   useEffect(() => {
@@ -53,19 +50,15 @@ export function App() {
     setSelectedPhoto(null);
   };
 
-  const handleExploreSurprise = () => {
-    const calendarElement = document.getElementById('calendar-section');
-    if (calendarElement) {
-      calendarElement.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
   const handleReplay = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
-    <div className="relative min-h-screen bg-[#050508] text-white selection:bg-gold-500/30 selection:text-gold-200 overflow-x-hidden">
+    <div
+      onDragStart={(e) => e.preventDefault()}
+      className="relative min-h-screen bg-[#050508] text-white selection:bg-gold-500/30 selection:text-gold-200 overflow-x-hidden"
+    >
       {/* Luxury Golden Scroll Progress Bar */}
       <div className="fixed top-0 left-0 right-0 h-[3px] z-50 pointer-events-none bg-black/40">
         <div
@@ -82,17 +75,12 @@ export function App() {
 
       {/* Main Continuous Journey */}
       <main className="relative z-10">
-        {/* Scenes 1 & 2: Opening + Countdown + Secret Passcode Gate (Code: 301206) */}
-        <HeroScene
-          onExploreSurprise={handleExploreSurprise}
-          isUnlocked={isUnlocked}
-          onUnlock={handleUnlock}
-        />
-
-        {/* All remaining scenes are unlocked ONLY after entering secret code 301206 */}
-        {isUnlocked && (
+        {!isUnlocked ? (
+          /* Interface 1: Split Login Gate + Countdown (nothing after login is visible until unlocked) */
+          <SecretLock onUnlock={handleUnlock} isUnlocked={isUnlocked} />
+        ) : (
           <div className="animate-fade-in space-y-4">
-            {/* Scene 3: Calendar Interaction */}
+            {/* Post-Login Starts Directly from Scene 3: Calendar Interaction */}
             <ScrollReveal direction="up" delay={100}>
               <CalendarScene />
             </ScrollReveal>

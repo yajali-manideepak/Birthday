@@ -1,67 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Heart, ExternalLink } from 'lucide-react';
 import { PHOTO_CONFIG } from '../config/photos';
 import { InstagramIcon } from './InstagramIcon';
-import { SecretLock } from './SecretLock';
-
-interface CountdownTime {
-  days: number;
-  hours: number;
-  minutes: number;
-  seconds: number;
-  isToday: boolean;
-}
+import { CountdownTimer } from './CountdownTimer';
 
 interface HeroSceneProps {
   onExploreSurprise: () => void;
-  isUnlocked: boolean;
-  onUnlock: () => void;
 }
 
-export const HeroScene: React.FC<HeroSceneProps> = ({
-  onExploreSurprise,
-  isUnlocked,
-  onUnlock,
-}) => {
-  const [timeLeft, setTimeLeft] = useState<CountdownTime>({
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-    isToday: false,
-  });
-
-  // Calculate dynamic countdown to December 30th
-  useEffect(() => {
-    const calculateCountdown = () => {
-      const now = new Date();
-      const currentYear = now.getFullYear();
-      let targetDate = new Date(currentYear, 11, 30, 0, 0, 0); // Month is 0-indexed (11 = Dec)
-
-      // Check if today is Dec 30
-      if (now.getMonth() === 11 && now.getDate() === 30) {
-        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0, isToday: true });
-        return;
-      }
-
-      // If already past Dec 30 this year, set target to next year's Dec 30
-      if (now.getTime() > targetDate.getTime()) {
-        targetDate = new Date(currentYear + 1, 11, 30, 0, 0, 0);
-      }
-
-      const diff = targetDate.getTime() - now.getTime();
-      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-      const minutes = Math.floor((diff / 1000 / 60) % 60);
-      const seconds = Math.floor((diff / 1000) % 60);
-
-      setTimeLeft({ days, hours, minutes, seconds, isToday: false });
-    };
-
-    calculateCountdown();
-    const timer = setInterval(calculateCountdown, 1000);
-    return () => clearInterval(timer);
-  }, []);
+export const HeroScene: React.FC<HeroSceneProps> = () => {
 
   return (
     <div id="hero-section" className="relative min-h-screen flex flex-col justify-between items-center text-center px-4 py-12 md:py-20 z-10">
@@ -116,66 +63,13 @@ export const HeroScene: React.FC<HeroSceneProps> = ({
         </a>
 
         {/* Dynamic Birthday Countdown */}
-        <div className="relative rounded-3xl p-5 sm:p-8 max-w-2xl w-full mx-auto backdrop-blur-2xl bg-gradient-to-b from-white/[0.09] via-gold-500/[0.04] to-black/65 border border-gold-300/35 shadow-[0_24px_65px_rgba(0,0,0,0.75),inset_0_1px_1px_rgba(255,255,255,0.28)] overflow-hidden">
-          {/* Subtle top specular glass reflection */}
-          <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-gold-200/80 to-transparent" />
-          <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-32 bg-gold-300/10 rounded-full blur-2xl" />
-
-          {timeLeft.isToday ? (
-            <div className="py-4 relative z-10">
-              <h3 className="text-2xl sm:text-3xl md:text-4xl font-serif text-gold-300 animate-pulse font-bold">
-                🎉 TODAY IS THE SPECIAL DAY! 🎉
-              </h3>
-              <p className="text-gold-200/80 mt-2 font-light">
-                Wishing the most wonderful birthday to Stella!
-              </p>
-            </div>
-          ) : (
-            <div className="relative z-10">
-              <div className="grid grid-cols-4 gap-2 sm:gap-4 text-center">
-                {[
-                  { label: 'Days', value: timeLeft.days, highlight: false },
-                  { label: 'Hours', value: timeLeft.hours, highlight: false },
-                  { label: 'Minutes', value: timeLeft.minutes, highlight: false },
-                  { label: 'Seconds', value: timeLeft.seconds, highlight: true },
-                ].map((unit) => (
-                  <div
-                    key={unit.label}
-                    className="relative flex flex-col items-center justify-center py-3 px-2 sm:py-4 sm:px-3 rounded-2xl bg-gradient-to-b from-white/[0.11] via-black/35 to-black/65 backdrop-blur-md border border-white/15 ring-1 ring-inset ring-gold-300/20 shadow-[0_10px_25px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.22)] overflow-hidden"
-                  >
-                    {/* Split-flap glass crease */}
-                    <div className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-black/45 border-b border-white/10" />
-                    <span
-                      className={`relative text-2xl sm:text-4xl md:text-5xl font-serif font-bold tabular-nums tracking-tight drop-shadow-[0_2px_12px_rgba(245,222,76,0.35)] ${
-                        unit.highlight ? 'text-gold-200' : 'gold-gradient-text'
-                      }`}
-                    >
-                      {String(unit.value).padStart(2, '0')}
-                    </span>
-                    <span className="mt-2 px-2 py-0.5 rounded-full bg-gold-500/10 border border-gold-400/25 text-[9px] sm:text-[11px] font-sans font-medium tracking-[0.2em] text-gold-200/85 uppercase">
-                      {unit.label}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              <p className="mt-5 text-xs sm:text-sm text-gold-200/80 font-serif italic tracking-wide">
-                "Counting every moment until your special day..."
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* Secret Passcode Gate (Code: 301206) */}
-        <SecretLock onUnlock={onUnlock} isUnlocked={isUnlocked} />
+        <CountdownTimer className="max-w-2xl" />
       </div>
 
       {/* =========================================================================
-          SCENE 2: BIRTHDAY REVEAL (PORTRAIT, WISH, SURPRISE BUTTON)
-          Revealed only after entering secret passcode 301206
+          SCENE 2: BIRTHDAY REVEAL (PORTRAIT, WISH)
           ========================================================================= */}
-      {isUnlocked && (
-        <div id="birthday-reveal" className="flex flex-col items-center mt-12 sm:mt-16 w-full max-w-5xl animate-fade-in">
+      <div id="birthday-reveal" className="flex flex-col items-center mt-12 sm:mt-16 w-full max-w-5xl animate-fade-in">
 
           <div id="portrait-section" className="flex flex-col items-center max-w-3xl w-full">
             <div className="w-16 h-1 bg-gradient-to-r from-transparent via-gold-400 to-transparent my-6" />
@@ -231,7 +125,6 @@ export const HeroScene: React.FC<HeroSceneProps> = ({
         </a>
       </div>
     </div>
-  )}
-</div>
+  </div>
 );
 };
