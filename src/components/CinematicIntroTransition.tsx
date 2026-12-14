@@ -17,7 +17,7 @@ interface EditShot {
   ambientGlow: string;
 }
 
-// Borderless cinema reel with tailored color-grade LUTs, rack-focus blur cuts, and multi-directional eye transitions
+// Borderless cinema reel with unique photos, color-grade LUTs, rack-focus cuts, and multi-directional eye transitions
 const CINEMA_EDIT_SHOTS: EditShot[] = [
   {
     id: 'shot-selfie-eyes',
@@ -28,16 +28,6 @@ const CINEMA_EDIT_SHOTS: EditShot[] = [
     filterWash:
       'radial-gradient(ellipse 85% 75% at 50% 45%, rgba(255, 214, 130, 0.28), rgba(212, 175, 55, 0.1) 50%, transparent 80%)',
     ambientGlow: 'rgba(245, 196, 100, 0.22)',
-  },
-  {
-    id: 'shot-hero-eyedive',
-    src: PHOTO_CONFIG.heroPhoto,
-    origin: '51% 27%',
-    animation: 'editWhipRightPanLeftEyeDive 1350ms cubic-bezier(0.22, 1, 0.36, 1) forwards',
-    durationMs: 1280,
-    filterWash:
-      'radial-gradient(ellipse 85% 75% at 45% 50%, rgba(255, 175, 200, 0.26), rgba(235, 140, 175, 0.1) 50%, transparent 80%)',
-    ambientGlow: 'rgba(255, 168, 198, 0.2)',
   },
   {
     id: 'shot-car-tiltdown',
@@ -100,11 +90,14 @@ export const CinematicIntroTransition: React.FC<CinematicIntroTransitionProps> =
 
   stageRef.current = stage;
 
-  // Preload all photo assets before cuts begin
+  // Preload & decode all photo assets before cuts begin
   useEffect(() => {
     CINEMA_EDIT_SHOTS.forEach((shot) => {
       const im = new Image();
       im.src = shot.src;
+      if (typeof im.decode === 'function') {
+        im.decode().catch(() => {});
+      }
     });
   }, []);
 
@@ -118,7 +111,7 @@ export const CinematicIntroTransition: React.FC<CinematicIntroTransitionProps> =
     let animId = 0;
     let w = window.innerWidth;
     let h = window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = 1;
 
     const resize = () => {
       w = window.innerWidth;
@@ -140,7 +133,7 @@ export const CinematicIntroTransition: React.FC<CinematicIntroTransitionProps> =
       driftY: number;
     }
 
-    const PARTICLE_COUNT = 85;
+    const PARTICLE_COUNT = 48;
     const particles: BokehParticle[] = Array.from({ length: PARTICLE_COUNT }).map(() => ({
       x: (Math.random() - 0.5) * w * 1.4,
       y: (Math.random() - 0.5) * h * 1.4,

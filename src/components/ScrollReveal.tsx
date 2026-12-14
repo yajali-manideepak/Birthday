@@ -17,6 +17,14 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
   const elementRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    const currentEl = elementRef.current;
+    if (!currentEl) return;
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setIsVisible(true);
+      return;
+    }
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -25,18 +33,15 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
         }
       },
       {
-        threshold: 0.12,
-        rootMargin: '0px 0px -40px 0px',
+        threshold: 0.08,
+        rootMargin: '0px 0px -56px 0px',
       }
     );
 
-    const currentEl = elementRef.current;
-    if (currentEl) {
-      observer.observe(currentEl);
-    }
+    observer.observe(currentEl);
 
     return () => {
-      if (currentEl) observer.unobserve(currentEl);
+      observer.disconnect();
     };
   }, []);
 
@@ -59,7 +64,8 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
   return (
     <div
       ref={elementRef}
-      className={`transition-all duration-1000 ease-out will-change-transform ${className}`}
+      className={`scroll-reveal transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${className}`}
+      data-scroll-revealed={isVisible ? 'true' : 'false'}
       style={{
         opacity: isVisible ? 1 : 0,
         transform: getTransform(),

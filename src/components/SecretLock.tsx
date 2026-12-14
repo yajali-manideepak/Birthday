@@ -319,10 +319,14 @@ export const SecretLock: React.FC<SecretLockProps> = ({ onAuthSuccess }) => {
           LOGIN INTERFACE: COUNTDOWN + LEFT CLEAN PHOTO + RIGHT FORM
           ================================================================= */}
       <div
-        className={`relative z-10 w-full max-w-4xl flex flex-col items-center gap-6 sm:gap-7 transition-all duration-300 ${
+        className={`login-entry relative z-10 w-full max-w-5xl flex flex-col items-center gap-6 sm:gap-7 transition-all duration-300 ${
           isLeaving ? 'opacity-0 scale-95 blur-sm' : 'opacity-100 scale-100'
         }`}
       >
+          <div className="login-title-block animate-cinematic-text">
+            <h1>Happy Birthday <span>Stella</span></h1>
+            <p>A little journey, made just for you.</p>
+          </div>
           <div
             ref={cardRef}
             onMouseMove={handleCardMouseMove}
@@ -333,7 +337,7 @@ export const SecretLock: React.FC<SecretLockProps> = ({ onAuthSuccess }) => {
                 ? 'transform 120ms ease-out'
                 : 'transform 500ms cubic-bezier(0.16, 1, 0.3, 1)',
             }}
-            className={`relative w-full rounded-3xl overflow-hidden backdrop-blur-2xl bg-gradient-to-br from-white/[0.09] via-black/65 to-black/85 border shadow-[0_32px_90px_rgba(0,0,0,0.88),inset_0_1px_1px_rgba(255,255,255,0.28)] grid grid-cols-1 md:grid-cols-2 ${
+            className={`login-feature-card relative w-full rounded-3xl overflow-hidden backdrop-blur-2xl bg-gradient-to-br from-white/[0.09] via-black/65 to-black/85 border shadow-[0_32px_90px_rgba(0,0,0,0.88),inset_0_1px_1px_rgba(255,255,255,0.28)] grid grid-cols-1 md:grid-cols-2 ${
               shake
                 ? 'border-red-500/80 shadow-[0_0_38px_rgba(239,68,68,0.45)] animate-shake'
                 : 'border-gold-300/35 hover:border-gold-300/60'
@@ -352,7 +356,7 @@ export const SecretLock: React.FC<SecretLockProps> = ({ onAuthSuccess }) => {
             <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-gold-200/85 to-transparent z-30" />
 
             {/* LEFT BOX: STELLA'S PHOTO (CLEAN, NO SQUARE BOX OVERLAY) */}
-            <div className="relative min-h-[300px] sm:min-h-[360px] md:min-h-[430px] overflow-hidden bg-black/60 border-b md:border-b-0 md:border-r border-gold-400/20 group select-none">
+            <div className="login-portrait relative min-h-[300px] sm:min-h-[360px] md:min-h-[500px] overflow-hidden bg-black/60 border-b md:border-b-0 md:border-r border-gold-400/20 group select-none">
               <img
                 src={PHOTO_CONFIG.heroPhoto}
                 alt="Stella"
@@ -363,7 +367,11 @@ export const SecretLock: React.FC<SecretLockProps> = ({ onAuthSuccess }) => {
             </div>
 
             {/* RIGHT BOX: USERNAME & PASSWORD LOGIN INTERFACE */}
-            <div className="relative z-10 p-7 sm:p-10 flex flex-col justify-center bg-black/35 backdrop-blur-xl">
+            <div className="login-form-panel relative z-10 p-7 sm:p-10 flex flex-col justify-center bg-black/35 backdrop-blur-xl">
+              <div className="login-form-heading">
+                <span>YOUR INVITATION</span>
+                <h2>Sign in to begin</h2>
+              </div>
               <form onSubmit={handleSubmit} className="space-y-5" noValidate>
                 {/* Username Field */}
                 <div>

@@ -354,8 +354,6 @@ function pickStellaAdmireSpeech(img: HTMLImageElement, count: number): string {
 const ROAM_ACTIVITIES: IdleActivity[] = ['eating', 'sitting', 'drinking', 'sleeping'];
 
 export const CustomCursor: React.FC = () => {
-  const [position, setPosition] = useState({ x: -100, y: -100 });
-  const [trailingPos, setTrailingPos] = useState({ x: -100, y: -100 });
   const [buddy, setBuddy] = useState<BuddyState>({
     x: 80,
     y: 120,
@@ -400,6 +398,10 @@ export const CustomCursor: React.FC = () => {
 
   const targetRef = useRef({ x: -100, y: -100 });
   const currentTrailingRef = useRef({ x: -100, y: -100 });
+  const cursorDotRef = useRef<HTMLDivElement | null>(null);
+  const cursorRingRef = useRef<HTMLDivElement | null>(null);
+  const buddyRootRef = useRef<HTMLDivElement | null>(null);
+  const hoveredStateRef = useRef<boolean>(false);
   const buddyCurrentRef = useRef({
     x: 130,
     y: 140,
@@ -426,6 +428,9 @@ export const CustomCursor: React.FC = () => {
     clickHoldUntil: 0,
     nextActionAt: 0,
     lastOverlapCheckAt: 0,
+    lastPhotoScanAt: 0,
+    lastBuddySyncAt: 0,
+    lastTrailAt: 0,
     activity: 'wander' as IdleActivity,
     lastKeystrokeAt: 0,
     lastGlyphAt: 0,
@@ -633,9 +638,12 @@ export const CustomCursor: React.FC = () => {
     const onMouseMove = (e: MouseEvent) => {
       const now = performance.now();
       const ref = buddyCurrentRef.current;
-      setIsVisible(true);
+      setIsVisible((prev) => (prev ? prev : true));
       targetRef.current = { x: e.clientX, y: e.clientY };
-      setPosition({ x: e.clientX, y: e.clientY });
+      if (cursorDotRef.current) {
+        cursorDotRef.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate(-50%, -50%)`;
+        cursorDotRef.current.style.opacity = '1';
+      }
 
       if (ref.isDragging) {
         const { minX, maxX, minY, maxY } = getSafeBounds();
@@ -691,10 +699,11 @@ export const CustomCursor: React.FC = () => {
         return;
       }
 
-      if (Math.random() > 0.45) {
+      if (now - ref.lastTrailAt > 32 && Math.random() > 0.35) {
+        ref.lastTrailAt = now;
         particleId++;
         setTrail((prev) => [
-          ...prev.slice(-12),
+          ...prev.slice(-10),
           {
             id: particleId,
             x: e.clientX + (Math.random() * 6 - 3),
@@ -708,15 +717,12 @@ export const CustomCursor: React.FC = () => {
       const target = e.target as HTMLElement | null;
       if (target) {
         const isInteractive = Boolean(
-          target.closest('button') ||
-            target.closest('a') ||
-            target.closest('input') ||
-            target.closest('textarea') ||
-            target.closest('[role="button"]') ||
-            target.closest('.cursor-pointer') ||
-            window.getComputedStyle(target).cursor === 'pointer'
+          target.closest('button, a, input, textarea, [role="button"], .cursor-pointer, label')
         );
-        setIsHovered(isInteractive);
+        if (isInteractive !== hoveredStateRef.current) {
+          hoveredStateRef.current = isInteractive;
+          setIsHovered(isInteractive);
+        }
 
         if (ref.mode === 'idle' && now >= ref.angryUntil && now - ref.lastHoverGuideAt > 3600) {
           if (target.closest('[data-calendar-day30="true"]')) {
@@ -895,26 +901,30 @@ export const CustomCursor: React.FC = () => {
 
     const onMouseLeave = () => {
       targetRef.current = { x: -100, y: -100 };
+      if (cursorDotRef.current) cursorDotRef.current.style.opacity = '0';
+      if (cursorRingRef.current) cursorRingRef.current.style.opacity = '0';
     };
     const onMouseEnter = () => setIsVisible(true);
 
     window.addEventListener('stella:cursor-state', onCursorState);
-    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mousemove', onMouseMove, { passive: true });
     window.addEventListener('mousedown', onMouseDown);
     window.addEventListener('mouseup', onMouseUp);
     document.addEventListener('mouseleave', onMouseLeave);
     document.addEventListener('mouseenter', onMouseEnter);
 
     const animate = (now: number) => {
+      requestRef.current = requestAnimationFrame(animate);
+      if (document.hidden) return;
       const ref = buddyCurrentRef.current;
 
       const ease = 0.22;
       currentTrailingRef.current.x += (targetRef.current.x - currentTrailingRef.current.x) * ease;
       currentTrailingRef.current.y += (targetRef.current.y - currentTrailingRef.current.y) * ease;
-      setTrailingPos({
-        x: currentTrailingRef.current.x,
-        y: currentTrailingRef.current.y,
-      });
+      if (cursorRingRef.current && targetRef.current.x >= 0) {
+        cursorRingRef.current.style.transform = `translate3d(${currentTrailingRef.current.x}px, ${currentTrailingRef.current.y}px, 0) translate(-50%, -50%)`;
+        cursorRingRef.current.style.opacity = '1';
+      }
 
       const mode = ref.mode;
 
@@ -972,7 +982,7 @@ export const CustomCursor: React.FC = () => {
       }
 
       // Periodically ensure Stella clears opened content & activates projector transparency over text
-      if (now - ref.lastOverlapCheckAt > 180) {
+      if (now - ref.lastOverlapCheckAt > 450) {
         ref.lastOverlapCheckAt = now;
         setIsOverText(!ref.isDragging && mode === 'idle' && isOverReadableContent(ref.x, ref.y));
 
@@ -991,14 +1001,16 @@ export const CustomCursor: React.FC = () => {
         }
       }
 
-      // Auto-admire newly opened photos (standing safely BESIDE them, never on top!)
+      // Auto-admire newly opened photos (throttled DOM scan so scroll stays smooth)
       if (
         !ref.isDragging &&
         angryStage === 'none' &&
         mode === 'idle' &&
         now > ref.impressedUntil &&
-        now > ref.clickHoldUntil
+        now > ref.clickHoldUntil &&
+        now - ref.lastPhotoScanAt > 750
       ) {
+        ref.lastPhotoScanAt = now;
         const visibleImgs = Array.from(
           document.querySelectorAll('img:not([data-stella-buddy-img])')
         ).filter((el) => {
@@ -1345,50 +1357,60 @@ export const CustomCursor: React.FC = () => {
         ? 0.48
         : Math.max(0.65, 1 + ref.smoothHopY * 0.016);
 
-      setBuddy({
-        x: ref.x,
-        y: ref.y,
-        tilt: ref.smoothTilt,
-        facing: ref.facing,
-        hopY: ref.smoothHopY,
-        stretchY: ref.smoothStretchY,
-        stretchX: ref.smoothStretchX,
-        shadowScale,
-        coverProgress: ref.coverProgress,
-        peekProgress: ref.peekProgress,
-        kbProgress: ref.kbProgress,
-        leftArmY: ref.leftArmY,
-        rightArmY: ref.rightArmY,
-        activeKeyIdx: ref.tapCount % 6,
-        handPressOffset,
-        activity: ref.activity,
-        actionBlend: ref.actionBlend,
-        blinkAmount: 0,
-        dizzyLoadingAmount,
-        angryStage,
-        actionPhase: now,
-        moving,
-        dragging: ref.isDragging,
-      });
+      if (buddyRootRef.current) {
+        buddyRootRef.current.style.transform = `translate3d(${ref.x}px, ${ref.y}px, 0)`;
+      }
+
+      const syncInterval = ref.isDragging || mode !== 'idle' ? 16 : 32;
+      if (now - ref.lastBuddySyncAt >= syncInterval) {
+        ref.lastBuddySyncAt = now;
+        setBuddy({
+          x: ref.x,
+          y: ref.y,
+          tilt: ref.smoothTilt,
+          facing: ref.facing,
+          hopY: ref.smoothHopY,
+          stretchY: ref.smoothStretchY,
+          stretchX: ref.smoothStretchX,
+          shadowScale,
+          coverProgress: ref.coverProgress,
+          peekProgress: ref.peekProgress,
+          kbProgress: ref.kbProgress,
+          leftArmY: ref.leftArmY,
+          rightArmY: ref.rightArmY,
+          activeKeyIdx: ref.tapCount % 6,
+          handPressOffset,
+          activity: ref.activity,
+          actionBlend: ref.actionBlend,
+          blinkAmount: 0,
+          dizzyLoadingAmount,
+          angryStage,
+          actionPhase: now,
+          moving,
+          dragging: ref.isDragging,
+        });
+      }
 
       setTrail((prev) =>
-        prev
-          .map((p) => ({ ...p, opacity: p.opacity - 0.035, size: Math.max(0, p.size - 0.05) }))
-          .filter((p) => p.opacity > 0)
+        prev.length === 0
+          ? prev
+          : prev
+              .map((p) => ({ ...p, opacity: p.opacity - 0.045, size: Math.max(0, p.size - 0.06) }))
+              .filter((p) => p.opacity > 0)
       );
 
       setGlyphs((prev) =>
-        prev
-          .map((g) => ({
-            ...g,
-            x: g.x + g.vx,
-            rise: g.rise + 1.05,
-            opacity: g.opacity - 0.02,
-          }))
-          .filter((g) => g.opacity > 0)
+        prev.length === 0
+          ? prev
+          : prev
+              .map((g) => ({
+                ...g,
+                x: g.x + g.vx,
+                rise: g.rise + 1.05,
+                opacity: g.opacity - 0.02,
+              }))
+              .filter((g) => g.opacity > 0)
       );
-
-      requestRef.current = requestAnimationFrame(animate);
     };
 
     requestRef.current = requestAnimationFrame(animate);
@@ -1490,53 +1512,61 @@ export const CustomCursor: React.FC = () => {
         </span>
       ))}
 
-      {/* Cursor Ring + Precise Dot */}
-      {position.x >= 0 && !isDraggingUI && (
+      {/* Cursor Ring + Precise Dot (moved on GPU via DOM refs for zero layout lag) */}
+      {!isDraggingUI && (
         <>
           <div
-            className={`absolute rounded-full transition-transform duration-75 ease-out pointer-events-none ${
-              isHovered
-                ? 'w-11 h-11 border-2 border-gold-300 bg-gold-400/10 shadow-[0_0_20px_rgba(212,175,55,0.6)] scale-110'
-                : isClicking
-                ? 'w-7 h-7 border border-gold-200 bg-gold-400/20 scale-90'
-                : 'w-8 h-8 border border-gold-400/65 shadow-[0_0_12px_rgba(212,175,55,0.35)] scale-100'
-            }`}
+            ref={cursorRingRef}
+            className="fixed top-0 left-0 pointer-events-none will-change-transform"
             style={{
-              left: `${trailingPos.x}px`,
-              top: `${trailingPos.y}px`,
-              transform: 'translate(-50%, -50%)',
+              opacity: 0,
+              transform: 'translate3d(-100px, -100px, 0)',
             }}
-          />
+          >
+            <div
+              className={`rounded-full -translate-x-1/2 -translate-y-1/2 transition-transform duration-100 ease-out ${
+                isHovered
+                  ? 'w-11 h-11 border-2 border-gold-300 bg-gold-400/10 shadow-[0_0_20px_rgba(212,175,55,0.6)] scale-110'
+                  : isClicking
+                  ? 'w-7 h-7 border border-gold-200 bg-gold-400/20 scale-90'
+                  : 'w-8 h-8 border border-gold-400/65 shadow-[0_0_12px_rgba(212,175,55,0.35)] scale-100'
+              }`}
+            />
+          </div>
 
           <div
-            className={`absolute rounded-full bg-gradient-to-r from-amber-200 via-gold-400 to-yellow-300 pointer-events-none shadow-[0_0_8px_rgba(255,255,255,0.9)] transition-all duration-75 ${
-              isHovered
-                ? 'w-2 h-2 scale-150'
-                : isClicking
-                ? 'w-3 h-3 scale-75'
-                : 'w-2.5 h-2.5 scale-100'
-            }`}
+            ref={cursorDotRef}
+            className="fixed top-0 left-0 pointer-events-none will-change-transform"
             style={{
-              left: `${position.x}px`,
-              top: `${position.y}px`,
-              transform: 'translate(-50%, -50%)',
+              opacity: 0,
+              transform: 'translate3d(-100px, -100px, 0)',
             }}
-          />
+          >
+            <div
+              className={`rounded-full -translate-x-1/2 -translate-y-1/2 bg-gradient-to-r from-amber-200 via-gold-400 to-yellow-300 shadow-[0_0_8px_rgba(255,255,255,0.9)] transition-transform duration-100 ${
+                isHovered
+                  ? 'w-2 h-2 scale-150'
+                  : isClicking
+                  ? 'w-3 h-3 scale-75'
+                  : 'w-2.5 h-2.5 scale-100'
+              }`}
+            />
+          </div>
         </>
       )}
 
       {/* Draggable + Free-Roaming 3D Mini Stella Companion */}
       <div
+        ref={buddyRootRef}
         data-stella-buddy-root="true"
         onMouseDown={handleBuddyMouseDown}
         onDragStart={(e) => e.preventDefault()}
         title="Drag me anywhere!"
-        className={`absolute pointer-events-auto will-change-transform flex flex-col items-center ${
+        className={`fixed top-0 left-0 pointer-events-auto will-change-transform flex flex-col items-center ${
           isDraggingUI ? 'cursor-grabbing' : 'cursor-grab'
         }`}
         style={{
-          left: `${buddy.x}px`,
-          top: `${buddy.y}px`,
+          transform: `translate3d(${buddy.x}px, ${buddy.y}px, 0)`,
         }}
       >
         {/* Expressive Live Speech Bubble Above Mini Stella (wrapped cleanly inside borders) */}
