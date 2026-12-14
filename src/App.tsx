@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ParticleBackground } from './components/ParticleBackground';
 import { SecretLock } from './components/SecretLock';
+import { CinematicIntroTransition } from './components/CinematicIntroTransition';
 import { CalendarScene } from './components/CalendarScene';
 import { BirthdayCakeScene } from './components/BirthdayCakeScene';
 import { MemoriesScene } from './components/MemoriesScene';
@@ -16,6 +17,7 @@ import { GalleryPhoto } from './config/photos';
 export function App() {
   const [selectedPhoto, setSelectedPhoto] = useState<GalleryPhoto | null>(null);
   const [isUnlocked, setIsUnlocked] = useState<boolean>(false);
+  const [showCinematicIntro, setShowCinematicIntro] = useState<boolean>(false);
   const [scrollProgress, setScrollProgress] = useState<number>(0);
 
   useEffect(() => {
@@ -29,18 +31,19 @@ export function App() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const handleUnlock = () => {
-    setIsUnlocked(true);
-    setTimeout(() => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, 100);
+  const handleAuthSuccess = () => {
+    setShowCinematicIntro(true);
   };
 
-  useEffect(() => {
-    const onUnlockedEvent = () => handleUnlock();
-    window.addEventListener('stella:unlocked', onUnlockedEvent);
-    return () => window.removeEventListener('stella:unlocked', onUnlockedEvent);
-  }, []);
+  const handleRevealUnlockedPage = () => {
+    setIsUnlocked(true);
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  };
+
+  const handleCompleteCinematicIntro = () => {
+    setShowCinematicIntro(false);
+    window.dispatchEvent(new CustomEvent('stella:unlocked'));
+  };
 
   const handleOpenLightbox = (photo: GalleryPhoto) => {
     setSelectedPhoto(photo);
@@ -75,11 +78,13 @@ export function App() {
 
       {/* Main Continuous Journey */}
       <main className="relative z-10">
-        {!isUnlocked ? (
+        {!isUnlocked && !showCinematicIntro && (
           /* Interface 1: Split Login Gate + Countdown (nothing after login is visible until unlocked) */
-          <SecretLock onUnlock={handleUnlock} isUnlocked={isUnlocked} />
-        ) : (
-          <div className="animate-fade-in space-y-4">
+          <SecretLock onAuthSuccess={handleAuthSuccess} />
+        )}
+
+        {isUnlocked && (
+          <div className="animate-portal-arrive space-y-4">
             {/* Post-Login Starts Directly from Scene 3: Calendar Interaction */}
             <ScrollReveal direction="up" delay={100}>
               <CalendarScene />
@@ -117,6 +122,14 @@ export function App() {
           </div>
         )}
       </main>
+
+      {/* Volumetric 3D Cinema Intro + Split-Curtain Navigation Transition */}
+      {showCinematicIntro && (
+        <CinematicIntroTransition
+          onRevealPage={handleRevealUnlockedPage}
+          onComplete={handleCompleteCinematicIntro}
+        />
+      )}
 
       {/* High-Resolution Lightbox Modal */}
       {selectedPhoto && (

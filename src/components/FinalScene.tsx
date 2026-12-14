@@ -18,7 +18,7 @@ export const FinalScene: React.FC<FinalSceneProps> = ({ onReplay }) => {
   };
 
   return (
-    <section id="final-section" className="relative min-h-screen py-24 px-4 sm:px-6 md:px-12 flex flex-col items-center justify-between text-center z-10">
+    <section id="final-section" className="relative min-h-screen py-24 px-4 sm:px-6 md:px-12 flex flex-col items-center justify-center text-center z-10">
       {/* Radiant Golden Backdrop Glow */}
       <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] sm:w-[700px] h-[350px] sm:h-[700px] bg-gradient-to-b from-gold-600/15 via-gold-500/10 to-transparent rounded-full blur-[140px] pointer-events-none -z-10" />
 
@@ -72,8 +72,8 @@ export const FinalScene: React.FC<FinalSceneProps> = ({ onReplay }) => {
           </p>
         </div>
 
-        {/* Instagram Badge */}
-        <div className="my-6">
+        {/* Instagram & Replay Actions */}
+        <div className="my-6 flex flex-wrap items-center justify-center gap-4">
           <a
             href={PHOTO_CONFIG.instagramUrl}
             target="_blank"
@@ -85,30 +85,20 @@ export const FinalScene: React.FC<FinalSceneProps> = ({ onReplay }) => {
             <span className="tracking-wider underline decoration-gold-400/40 underline-offset-4 group-hover:decoration-gold-200">{PHOTO_CONFIG.instagram}</span>
             <ExternalLink size={14} className="text-gold-300/80" />
           </a>
+
+          <button
+            onClick={onReplay}
+            className="btn-gold-outline px-6 py-2.5 rounded-full text-sm sm:text-base font-serif tracking-wider inline-flex items-center gap-2.5 transition-all duration-300 group hover:scale-105 cursor-pointer"
+          >
+            <RotateCcw size={16} className="group-hover:-rotate-180 transition-transform duration-500 text-gold-400" />
+            <span>Replay the Memories ✨</span>
+          </button>
         </div>
 
         {/* Emotional Signature */}
         <p className="text-sm sm:text-base font-serif text-gold-300/80 italic tracking-wide max-w-lg mx-auto flex items-center justify-center gap-2">
           With lots of memories, wishes and a little piece of my heart.
           <Heart size={18} className="fill-red-500 text-red-500 inline-block shrink-0 animate-pulse" />
-        </p>
-      </div>
-
-      {/* =========================================================================
-          FINAL REPLAY ACTION
-          ========================================================================= */}
-      <div className="w-full max-w-3xl pt-12 pb-10 border-t border-gold-500/20 mt-16 flex flex-col items-center">
-        {/* Replay Button */}
-        <button
-          onClick={onReplay}
-          className="btn-gold-outline px-8 py-3.5 rounded-full text-sm sm:text-base font-serif tracking-wider flex items-center gap-3 transition-all duration-300 group hover:scale-105"
-        >
-          <RotateCcw size={16} className="group-hover:-rotate-180 transition-transform duration-500 text-gold-400" />
-          <span>Replay the Memories ✨</span>
-        </button>
-
-        <p className="text-[10px] text-zinc-600 mt-8 tracking-widest uppercase font-serif">
-          Crafted with eternal affection for Stella's Birthday
         </p>
       </div>
     </section>

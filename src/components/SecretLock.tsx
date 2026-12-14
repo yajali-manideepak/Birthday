@@ -4,20 +4,11 @@ import { PHOTO_CONFIG } from '../config/photos';
 import { CountdownTimer } from './CountdownTimer';
 
 interface SecretLockProps {
-  onUnlock: () => void;
-  isUnlocked: boolean;
+  onAuthSuccess: () => void;
 }
 
 const VALID_USERNAME = 'miss_photophile30';
 const VALID_PASSWORD = 'stella@301206';
-const TYPING_TITLE = 'Happy Birthday Stella';
-
-// Curated Stella photos for the slow cinematic reveal (Mehandi, Car, Current Login Photo)
-const CINEMATIC_PHOTOS = [
-  { src: '/assets/presents/mehandi.jpg', isBW: false },
-  { src: PHOTO_CONFIG.carMemoryPhoto, isBW: true },
-  { src: PHOTO_CONFIG.heroPhoto, isBW: false },
-];
 
 // Floating background quotes & wishes shown during the final 5 minutes before midnight
 const LAST_FIVE_MIN_QUOTES = [
@@ -47,9 +38,7 @@ const LAST_FIVE_MIN_QUOTES = [
   },
 ];
 
-type UnlockPhase = 'idle' | 'typing' | 'slideshow' | 'collage' | 'exiting';
-
-export const SecretLock: React.FC<SecretLockProps> = ({ onUnlock, isUnlocked }) => {
+export const SecretLock: React.FC<SecretLockProps> = ({ onAuthSuccess }) => {
   const [username, setUsername] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
@@ -57,15 +46,12 @@ export const SecretLock: React.FC<SecretLockProps> = ({ onUnlock, isUnlocked }) 
   const [usernameError, setUsernameError] = useState<boolean>(false);
   const [passwordError, setPasswordError] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const [isLeaving, setIsLeaving] = useState<boolean>(false);
 
   const isUrlPreview =
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('preview') === 'last5min';
   const [isLastFiveMinutes, setIsLastFiveMinutes] = useState<boolean>(false);
-
-  const [phase, setPhase] = useState<UnlockPhase>('idle');
-  const [typedCount, setTypedCount] = useState<number>(0);
-  const [photoIndex, setPhotoIndex] = useState<number>(0);
 
   // 3D interactive tilt & cursor-following glass spotlight
   const [tilt, setTilt] = useState<{ rx: number; ry: number; mx: number; my: number; active: boolean }>({
@@ -88,14 +74,15 @@ export const SecretLock: React.FC<SecretLockProps> = ({ onUnlock, isUnlocked }) 
     };
   }, []);
 
-  // Preload all 3 curated cinematic photos immediately on mount
+  // Preload curated cinematic photos immediately on mount
   useEffect(() => {
-    if (isUnlocked) return;
-    CINEMATIC_PHOTOS.forEach((photo) => {
-      const img = new Image();
-      img.src = photo.src;
-    });
-  }, [isUnlocked]);
+    ['/assets/presents/mehandi.jpg', PHOTO_CONFIG.carMemoryPhoto, PHOTO_CONFIG.heroPhoto].forEach(
+      (src) => {
+        const img = new Image();
+        img.src = src;
+      }
+    );
+  }, []);
 
   const handleLastFiveStatus = useCallback((active: boolean) => {
     setIsLastFiveMinutes(active);
@@ -105,7 +92,6 @@ export const SecretLock: React.FC<SecretLockProps> = ({ onUnlock, isUnlocked }) 
 
   // Ambient 60fps floating gold stardust canvas behind the intro login
   useEffect(() => {
-    if (isUnlocked) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -160,69 +146,10 @@ export const SecretLock: React.FC<SecretLockProps> = ({ onUnlock, isUnlocked }) 
       window.removeEventListener('resize', resize);
       window.cancelAnimationFrame(animId);
     };
-  }, [isUnlocked, showFinalBackdrop]);
-
-  const completeUnlock = useCallback(() => {
-    timersRef.current.forEach((id) => window.clearTimeout(id));
-    timersRef.current = [];
-    if (typeof onUnlock === 'function') {
-      onUnlock();
-    }
-    window.dispatchEvent(new CustomEvent('stella:unlocked'));
-  }, [onUnlock]);
-
-  // Choreograph Slow Smooth Cinematic Reveal: Typewriter -> Smooth Photo Crossfade -> 3-Photo Montage -> Exit
-  useEffect(() => {
-    if (phase === 'idle') return;
-
-    if (phase === 'typing') {
-      if (typedCount < TYPING_TITLE.length) {
-        const t = window.setTimeout(() => {
-          setTypedCount((prev) => prev + 1);
-        }, 90);
-        return () => window.clearTimeout(t);
-      }
-      const holdTimer = window.setTimeout(() => {
-        setPhotoIndex(0);
-        setPhase('slideshow');
-      }, 650);
-      return () => window.clearTimeout(holdTimer);
-    }
-
-    if (phase === 'slideshow') {
-      if (photoIndex < CINEMATIC_PHOTOS.length - 1) {
-        const nextPhotoTimer = window.setTimeout(() => {
-          setPhotoIndex((prev) => prev + 1);
-        }, 1650);
-        return () => window.clearTimeout(nextPhotoTimer);
-      }
-      const collageTimer = window.setTimeout(() => {
-        setPhase('collage');
-      }, 1750);
-      return () => window.clearTimeout(collageTimer);
-    }
-
-    if (phase === 'collage') {
-      const exitTimer = window.setTimeout(() => {
-        setPhase('exiting');
-      }, 1450);
-      return () => window.clearTimeout(exitTimer);
-    }
-
-    if (phase === 'exiting') {
-      const openTimer = window.setTimeout(() => {
-        completeUnlock();
-      }, 750);
-      return () => window.clearTimeout(openTimer);
-    }
-  }, [phase, typedCount, photoIndex, completeUnlock]);
-
-  if (isUnlocked) {
-    return null;
-  }
+  }, [showFinalBackdrop]);
 
   const handleCardMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (phase !== 'idle' || !cardRef.current) return;
+    if (isLeaving || !cardRef.current) return;
     const rect = cardRef.current.getBoundingClientRect();
     const xPct = ((e.clientX - rect.left) / rect.width) * 100;
     const yPct = ((e.clientY - rect.top) / rect.height) * 100;
@@ -277,7 +204,7 @@ export const SecretLock: React.FC<SecretLockProps> = ({ onUnlock, isUnlocked }) 
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isUnlocked || phase !== 'idle') return;
+    if (isLeaving) return;
 
     const cleanUsername = username.trim();
     const isUsernameEmpty = cleanUsername.length === 0;
@@ -310,9 +237,11 @@ export const SecretLock: React.FC<SecretLockProps> = ({ onUnlock, isUnlocked }) 
       setPasswordError(false);
       setErrorMessage('');
       emitBuddy({ mode: 'idle', peeking: false });
-      setTypedCount(0);
-      setPhotoIndex(0);
-      setPhase('typing');
+      setIsLeaving(true);
+      const t = window.setTimeout(() => {
+        onAuthSuccess();
+      }, 280);
+      timersRef.current.push(t);
     } else if (!isUsernameValid && !isPasswordValid) {
       triggerError('Wrong username and password.', true, true);
     } else if (!isUsernameValid) {
@@ -348,7 +277,7 @@ export const SecretLock: React.FC<SecretLockProps> = ({ onUnlock, isUnlocked }) 
       {/* =================================================================
           FINAL 5 MINUTES AMBIENT BACKGROUND: HAPPY BIRTHDAY + QUOTES
           ================================================================= */}
-      {phase === 'idle' && showFinalBackdrop && (
+      {showFinalBackdrop && (
         <div
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 z-0 overflow-hidden animate-cinematic-fade"
@@ -389,8 +318,11 @@ export const SecretLock: React.FC<SecretLockProps> = ({ onUnlock, isUnlocked }) 
       {/* =================================================================
           LOGIN INTERFACE: COUNTDOWN + LEFT CLEAN PHOTO + RIGHT FORM
           ================================================================= */}
-      {phase === 'idle' && (
-        <div className="relative z-10 w-full max-w-4xl flex flex-col items-center gap-6 sm:gap-7">
+      <div
+        className={`relative z-10 w-full max-w-4xl flex flex-col items-center gap-6 sm:gap-7 transition-all duration-300 ${
+          isLeaving ? 'opacity-0 scale-95 blur-sm' : 'opacity-100 scale-100'
+        }`}
+      >
           <div
             ref={cardRef}
             onMouseMove={handleCardMouseMove}
@@ -575,7 +507,7 @@ export const SecretLock: React.FC<SecretLockProps> = ({ onUnlock, isUnlocked }) 
                   className="btn-gold relative overflow-hidden w-full py-3.5 px-6 rounded-xl flex items-center justify-center gap-2.5 text-sm sm:text-base tracking-wide uppercase font-cinzel cursor-pointer group/btn"
                 >
                   <KeyRound size={17} className="transition-transform duration-300 group-hover/btn:rotate-[-12deg]" />
-                  <span>Unlock Surprise</span>
+                  <span>Login</span>
                 </button>
               </form>
             </div>
@@ -588,109 +520,7 @@ export const SecretLock: React.FC<SecretLockProps> = ({ onUnlock, isUnlocked }) 
             previewLastFiveMinutes={isUrlPreview}
             onLastFiveMinutesChange={handleLastFiveStatus}
           />
-        </div>
-      )}
-
-      {/* =================================================================
-          SLOW CINEMATIC INTRO: TYPEWRITER + SMOOTH PHOTO REEL (NO TEXT BELOW)
-          ================================================================= */}
-      {phase !== 'idle' && (
-        <div
-          onClick={completeUnlock}
-          className={`fixed inset-0 z-50 flex flex-col items-center justify-center px-5 py-8 text-center bg-[#040407]/96 backdrop-blur-2xl cursor-pointer transition-all duration-700 ease-in-out animate-cinematic-fade ${
-            phase === 'exiting' ? 'opacity-0 scale-105' : 'opacity-100 scale-100'
-          }`}
-        >
-          {/* Cinema Letterbox Bars */}
-          <div className="pointer-events-none fixed inset-x-0 top-0 h-10 sm:h-12 bg-gradient-to-b from-black via-black/90 to-transparent" />
-          <div className="pointer-events-none fixed inset-x-0 bottom-0 h-10 sm:h-12 bg-gradient-to-t from-black via-black/90 to-transparent" />
-
-          {/* Typed "Happy Birthday Stella" Heading (No Circles) */}
-          <div className="relative z-10 mb-7 sm:mb-9">
-            <h2 className="text-4xl sm:text-6xl md:text-7xl font-handwriting font-bold gold-metallic-text tracking-wide min-h-[1.25em] drop-shadow-[0_8px_28px_rgba(212,175,55,0.45)]">
-              <span>{TYPING_TITLE.slice(0, typedCount)}</span>
-              {phase === 'typing' && (
-                <span
-                  aria-hidden="true"
-                  className="inline-block w-[3px] h-[0.85em] ml-1.5 align-middle bg-gold-200 animate-pulse"
-                />
-              )}
-            </h2>
-
-            {typedCount >= TYPING_TITLE.length && (
-              <div className="w-48 sm:w-72 mx-auto h-[2px] mt-3 bg-gradient-to-r from-transparent via-gold-300 to-transparent animate-cinematic-sweep" />
-            )}
-          </div>
-
-          {/* Stage 2: Slow Silky Crossfade of Mehandi, Car & Login Photos (Portrait 9:16 Framing, No Text Below) */}
-          {phase === 'slideshow' && (
-            <div className="relative z-10 w-[220px] sm:w-[270px] md:w-[300px] max-h-[65vh]">
-              <div className="relative aspect-[9/16] w-full rounded-2xl overflow-hidden border border-gold-300/45 shadow-[0_28px_80px_rgba(0,0,0,0.92),0_0_45px_rgba(212,175,55,0.2)] bg-black">
-                {CINEMATIC_PHOTOS.map((photo, idx) => {
-                  const isActive = idx === photoIndex;
-                  return (
-                    <div
-                      key={photo.src}
-                      className={`absolute inset-0 transition-all duration-[1100ms] ease-in-out ${
-                        isActive ? 'opacity-100 scale-100' : 'opacity-0 scale-105'
-                      }`}
-                    >
-                      {/* Soft ambient blurred fill so tall 9:20 car photo never shows harsh black bars */}
-                      <img
-                        src={photo.src}
-                        alt=""
-                        aria-hidden="true"
-                        className={`absolute inset-0 w-full h-full object-cover blur-2xl opacity-45 scale-110 ${
-                          photo.isBW ? 'bw-authentic' : ''
-                        }`}
-                      />
-                      <img
-                        src={photo.src}
-                        alt={`Stella ${idx + 1}`}
-                        className={`relative z-10 w-full h-full object-contain object-center ${
-                          photo.isBW ? 'bw-authentic' : ''
-                        }`}
-                      />
-                    </div>
-                  );
-                })}
-                <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-black/25 via-transparent to-black/15" />
-              </div>
-            </div>
-          )}
-
-          {/* Stage 3: Final Slow Reveal of All 3 Photos Together (Portrait 9:16 Framing, No Text Below) */}
-          {(phase === 'collage' || phase === 'exiting') && (
-            <div className="relative z-10 w-full max-w-3xl animate-flash-all">
-              <div className="grid grid-cols-3 gap-2.5 sm:gap-5">
-                {CINEMATIC_PHOTOS.map((photo, idx) => (
-                  <div
-                    key={photo.src}
-                    className="relative aspect-[9/16] max-h-[58vh] w-full rounded-2xl overflow-hidden border border-gold-300/40 shadow-[0_18px_45px_rgba(0,0,0,0.88)] bg-black"
-                  >
-                    <img
-                      src={photo.src}
-                      alt=""
-                      aria-hidden="true"
-                      className={`absolute inset-0 w-full h-full object-cover blur-xl opacity-40 scale-110 ${
-                        photo.isBW ? 'bw-authentic' : ''
-                      }`}
-                    />
-                    <img
-                      src={photo.src}
-                      alt={`Stella ${idx + 1}`}
-                      className={`relative z-10 w-full h-full object-contain object-center ${
-                        photo.isBW ? 'bw-authentic' : ''
-                      }`}
-                    />
-                    <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-black/25 via-transparent to-transparent" />
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+      </div>
     </section>
   );
 };
