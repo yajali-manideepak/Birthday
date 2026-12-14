@@ -33,8 +33,8 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
         }
       },
       {
-        threshold: 0.08,
-        rootMargin: '0px 0px -56px 0px',
+        threshold: 0.01,
+        rootMargin: '140px 0px 80px 0px',
       }
     );
 
@@ -46,16 +46,16 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
   }, []);
 
   const getTransform = () => {
-    if (isVisible) return 'translate3d(0, 0, 0) scale(1)';
+    if (isVisible) return 'translate3d(0, 0, 0)';
     switch (direction) {
       case 'up':
-        return 'translate3d(0, 36px, 0) scale(0.98)';
+        return 'translate3d(0, 18px, 0)';
       case 'down':
-        return 'translate3d(0, -36px, 0) scale(0.98)';
+        return 'translate3d(0, -18px, 0)';
       case 'left':
-        return 'translate3d(36px, 0, 0)';
+        return 'translate3d(18px, 0, 0)';
       case 'right':
-        return 'translate3d(-36px, 0, 0)';
+        return 'translate3d(-18px, 0, 0)';
       default:
         return 'translate3d(0, 0, 0)';
     }
@@ -64,12 +64,12 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
   return (
     <div
       ref={elementRef}
-      className={`scroll-reveal transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${className}`}
+      className={`scroll-reveal transition-[opacity,transform] duration-300 ease-out ${className}`}
       data-scroll-revealed={isVisible ? 'true' : 'false'}
       style={{
         opacity: isVisible ? 1 : 0,
         transform: getTransform(),
-        transitionDelay: `${delay}ms`,
+        transitionDelay: `${Math.min(delay, 40)}ms`,
       }}
     >
       {children}

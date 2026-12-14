@@ -1,9 +1,38 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Heart, Cake } from 'lucide-react';
 
 export const BirthdayCakeScene: React.FC = () => {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const frameRef = useRef<HTMLIFrameElement | null>(null);
+
+  useEffect(() => {
+    const sectionEl = sectionRef.current;
+    if (!sectionEl) return;
+
+    const sendVisibility = (visible: boolean) => {
+      frameRef.current?.contentWindow?.postMessage(
+        { type: 'stella-hall-visibility', visible },
+        '*'
+      );
+    };
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        sendVisibility(entry.isIntersecting);
+      },
+      { rootMargin: '150px 0px 150px 0px', threshold: 0 }
+    );
+
+    observer.observe(sectionEl);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <section id="birthday-cake-section" className="relative min-h-screen py-20 px-3 sm:px-6 md:px-10 flex flex-col items-center justify-center z-10 select-none">
+    <section
+      ref={sectionRef}
+      id="birthday-cake-section"
+      className="relative min-h-screen py-20 px-3 sm:px-6 md:px-10 flex flex-col items-center justify-center z-10 select-none"
+    >
       {/* Golden Celebration Aura Background */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] sm:w-[850px] h-[380px] sm:h-[850px] bg-gradient-to-tr from-amber-600/15 via-gold-500/12 to-rose-500/10 rounded-full blur-[140px] pointer-events-none -z-10" />
 
@@ -46,12 +75,22 @@ export const BirthdayCakeScene: React.FC = () => {
           {/* Large Immersive Viewport */}
           <div className="relative w-full h-[78vh] min-h-[640px] max-h-[880px] bg-black">
             <iframe
+              ref={frameRef}
               id="stella-3d-hall-frame"
               src="/stella-world/index.html"
               title="Stella's 3D Birthday Celebration Hall"
               className="w-full h-full border-0"
               allow="autoplay; fullscreen"
               allowFullScreen
+              onLoad={() => {
+                if (!sectionRef.current) return;
+                const r = sectionRef.current.getBoundingClientRect();
+                const inView = r.bottom > -150 && r.top < window.innerHeight + 150;
+                frameRef.current?.contentWindow?.postMessage(
+                  { type: 'stella-hall-visibility', visible: inView },
+                  '*'
+                );
+              }}
             />
           </div>
         </div>

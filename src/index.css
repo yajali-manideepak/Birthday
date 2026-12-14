@@ -7,7 +7,7 @@
 }
 
 html {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
 }
 
 body {
@@ -793,12 +793,10 @@ video {
   content: '';
   position: absolute;
   z-index: -1;
-  inset: 6% 5%;
+  inset: 2% 2%;
   border-radius: 50%;
-  filter: blur(70px);
-  opacity: 0.52;
+  opacity: 0.6;
   pointer-events: none;
-  transition: opacity 900ms ease, transform 1200ms ease;
 }
 
 #calendar-section::before {
@@ -886,8 +884,7 @@ video {
   }
 
   .story-journey>.scroll-reveal>section[id]::before {
-    inset: 9% 1%;
-    filter: blur(55px);
+    inset: 4% 1%;
   }
 }
 

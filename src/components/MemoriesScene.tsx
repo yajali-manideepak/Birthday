@@ -33,10 +33,12 @@ const AutoPlayMemoryVideo: React.FC<{ src: string }> = ({ src }) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             ensurePlaying();
+          } else if (!video.paused) {
+            video.pause();
           }
         });
       },
-      { threshold: 0.15 }
+      { rootMargin: '120px 0px', threshold: 0.05 }
     );
 
     observer.observe(video);

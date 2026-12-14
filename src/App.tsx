@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ParticleBackground } from './components/ParticleBackground';
 import { SecretLock } from './components/SecretLock';
 import { CinematicIntroTransition } from './components/CinematicIntroTransition';
@@ -28,18 +28,35 @@ export function App() {
   const [selectedPhoto, setSelectedPhoto] = useState<GalleryPhoto | null>(null);
   const [isUnlocked, setIsUnlocked] = useState<boolean>(false);
   const [showCinematicIntro, setShowCinematicIntro] = useState<boolean>(false);
-  const [scrollProgress, setScrollProgress] = useState<number>(0);
-  const [activeChapter, setActiveChapter] = useState<number>(0);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const journeyRef = useRef<HTMLDivElement | null>(null);
+  const scrollBarRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const handleScroll = () => {
+    let rafId = 0;
+    const updateScrollBar = () => {
+      rafId = 0;
       const total = document.documentElement.scrollHeight - window.innerHeight;
-      if (total > 0) {
-        setScrollProgress((window.scrollY / total) * 100);
+      const ratio = total > 0 ? Math.min(1, Math.max(0, window.scrollY / total)) : 0;
+      if (scrollBarRef.current) {
+        scrollBarRef.current.style.transform = `scaleX(${ratio})`;
       }
     };
+
+    const handleScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateScrollBar);
+      }
+    };
+
+    updateScrollBar();
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener('resize', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, []);
 
   useEffect(() => {
@@ -52,7 +69,11 @@ export function App() {
         const chapterIndex = STORY_CHAPTERS.findIndex(
           (chapter) => chapter.id === activeEntry.target.id
         );
-        if (chapterIndex >= 0) setActiveChapter(chapterIndex);
+        if (chapterIndex >= 0) {
+          const val = String(chapterIndex);
+          rootRef.current?.setAttribute('data-story-chapter', val);
+          journeyRef.current?.setAttribute('data-story-chapter', val);
+        }
       },
       { rootMargin: '-44% 0px -44% 0px', threshold: 0 }
     );
@@ -88,22 +109,25 @@ export function App() {
   };
 
   const handleReplay = () => {
-    setActiveChapter(0);
+    rootRef.current?.setAttribute('data-story-chapter', '0');
+    journeyRef.current?.setAttribute('data-story-chapter', '0');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
     <div
+      ref={rootRef}
       onDragStart={(e) => e.preventDefault()}
       className="stella-cinematic relative min-h-screen text-white selection:bg-gold-500/30 selection:text-gold-200 overflow-x-hidden"
-      data-story-chapter={isUnlocked ? activeChapter : 'login'}
+      data-story-chapter={isUnlocked ? '0' : 'login'}
     >
       <div className="cinema-atmosphere" aria-hidden="true" />
-      {/* Luxury Golden Scroll Progress Bar */}
+      {/* Luxury Golden Scroll Progress Bar (GPU transform, zero scroll re-renders) */}
       <div className="fixed top-0 left-0 right-0 h-[3px] z-50 pointer-events-none bg-black/40">
         <div
-          className="h-full bg-gradient-to-r from-gold-500 via-amber-300 to-yellow-200 shadow-[0_0_12px_rgba(212,175,55,0.85)] transition-all duration-100 ease-out"
-          style={{ width: `${scrollProgress}%` }}
+          ref={scrollBarRef}
+          className="h-full w-full origin-left bg-gradient-to-r from-gold-500 via-amber-300 to-yellow-200 shadow-[0_0_12px_rgba(212,175,55,0.85)] will-change-transform"
+          style={{ transform: 'scaleX(0)' }}
         />
       </div>
 
@@ -121,7 +145,7 @@ export function App() {
         )}
 
         {isUnlocked && (
-          <div className="story-journey animate-portal-arrive space-y-4" data-story-chapter={activeChapter}>
+          <div ref={journeyRef} className="story-journey animate-portal-arrive space-y-4" data-story-chapter="0">
             {/* Post-Login Starts Directly from Scene 3: Calendar Interaction */}
             <ScrollReveal direction="up" delay={100}>
               <CalendarScene />
