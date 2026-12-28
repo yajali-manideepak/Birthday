@@ -4,6 +4,7 @@ import { SecretLock } from './components/SecretLock';
 import { CinematicIntroTransition } from './components/CinematicIntroTransition';
 import { CalendarScene } from './components/CalendarScene';
 import { BirthdayCakeScene } from './components/BirthdayCakeScene';
+import { BouquetScene } from './components/BouquetScene';
 import { MemoriesScene } from './components/MemoriesScene';
 import { TheFeelingScene } from './components/TheFeelingScene';
 import { LetterScene } from './components/LetterScene';
@@ -27,6 +28,7 @@ const STORY_CHAPTERS = [
 export function App() {
   const [selectedPhoto, setSelectedPhoto] = useState<GalleryPhoto | null>(null);
   const [isUnlocked, setIsUnlocked] = useState<boolean>(false);
+  const [showBouquetIntro, setShowBouquetIntro] = useState<boolean>(false);
   const [showCinematicIntro, setShowCinematicIntro] = useState<boolean>(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const journeyRef = useRef<HTMLDivElement | null>(null);
@@ -87,6 +89,11 @@ export function App() {
   }, [isUnlocked]);
 
   const handleAuthSuccess = () => {
+    setShowBouquetIntro(true);
+  };
+
+  const handleCompleteBouquetIntro = () => {
+    setShowBouquetIntro(false);
     setShowCinematicIntro(true);
   };
 
@@ -139,7 +146,7 @@ export function App() {
 
       {/* Main Continuous Journey */}
       <main className="journey-main relative z-10">
-        {!isUnlocked && !showCinematicIntro && (
+        {!isUnlocked && !showBouquetIntro && !showCinematicIntro && (
           /* Interface 1: Split Login Gate + Countdown (nothing after login is visible until unlocked) */
           <SecretLock onAuthSuccess={handleAuthSuccess} />
         )}
@@ -183,6 +190,11 @@ export function App() {
           </div>
         )}
       </main>
+
+      {/* Glowing 3D Flower Bouquet Intro (right after password, before image slideshow) */}
+      {showBouquetIntro && (
+        <BouquetScene onContinue={handleCompleteBouquetIntro} />
+      )}
 
       {/* Volumetric 3D Cinema Intro + Split-Curtain Navigation Transition */}
       {showCinematicIntro && (

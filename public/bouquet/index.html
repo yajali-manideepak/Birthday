@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#000000" />
+  <title>For you, Stella ❤️</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:ital,wght@0,400;1,500&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000000;
+      color: #ffffff;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #scene {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #000000;
+      cursor: grab;
+    }
+
+    #scene.dragging {
+      cursor: grabbing;
+    }
+
+    #surprise-msg {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: clamp(88px, 13vh, 128px);
+      text-align: center;
+      pointer-events: none;
+      z-index: 5;
+      padding: 0 20px;
+      opacity: 0;
+      transform: translateY(10px) scale(0.97);
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #surprise-msg.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    #surprise-msg span {
+      display: inline-block;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: clamp(1.1rem, 2.2vw, 1.6rem);
+      letter-spacing: 0.04em;
+      color: #ffebf4;
+      padding: 8px 26px;
+      border-radius: 999px;
+      background: rgba(16, 4, 11, 0.84);
+      border: 1px solid rgba(255, 195, 222, 0.38);
+      box-shadow: 0 0 22px rgba(255, 110, 170, 0.22);
+      text-shadow: 0 0 8px rgba(255, 150, 195, 0.55);
+    }
+
+    #dedication {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: clamp(22px, 4.2vh, 44px);
+      text-align: center;
+      pointer-events: none;
+      z-index: 4;
+      padding: 0 18px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 1.8s cubic-bezier(0.22, 1, 0.36, 1), transform 1.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #dedication.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #dedication::before {
+      content: '✦';
+      display: block;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 13px;
+      letter-spacing: 0.4em;
+      color: rgba(255, 215, 130, 0.72);
+      text-shadow: 0 0 10px rgba(255, 200, 100, 0.65);
+      margin-bottom: 6px;
+      opacity: 0;
+      transform: scale(0.7);
+      transition: opacity 1.4s ease 0.25s, transform 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
+    }
+
+    #dedication.visible::before {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    #dedication h1 {
+      font-family: 'Great Vibes', 'Brush Script MT', 'Segoe Script', cursive;
+      font-weight: 400;
+      font-size: clamp(2.15rem, 4.6vw, 3.9rem);
+      line-height: 1.08;
+      letter-spacing: 0.02em;
+      color: #fff6fa;
+      text-shadow:
+        0 0 10px rgba(255, 158, 200, 0.75),
+        0 0 26px rgba(255, 110, 170, 0.36),
+        0 0 42px rgba(255, 210, 125, 0.18);
+    }
+
+    #dedication .heart {
+      display: inline-block;
+      color: #ff6b9e;
+      text-shadow: 0 0 12px rgba(255, 95, 150, 0.85);
+      animation: heartbeat 2.4s ease-in-out infinite;
+      margin-left: 5px;
+    }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      14% { transform: scale(1.14); }
+      28% { transform: scale(1); }
+      42% { transform: scale(1.1); }
+      56% { transform: scale(1); }
+    }
+
+    #hint {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: clamp(5px, 1.2vh, 12px);
+      text-align: center;
+      pointer-events: none;
+      z-index: 4;
+      font-size: clamp(9px, 0.9vw, 11px);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(255, 224, 236, 0.38);
+      opacity: 0;
+      transition: opacity 1.2s ease;
+    }
+
+    #hint.visible {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="surprise-msg" aria-live="polite">
+    <span>You make my world bloom, Stella</span>
+  </div>
+
+  <div id="dedication" aria-live="polite">
+    <h1>For you, Stella <span class="heart">❤️</span></h1>
+  </div>
+  <div id="hint">Click for hearts · Drag to rotate · R to replay · F for fullscreen</div>
+
+  <script>
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d');
+    const dedicationEl = document.getElementById('dedication');
+    const hintEl = document.getElementById('hint');
+    const surpriseEl = document.getElementById('surprise-msg');
+
+    // Deterministic RNG
+    let seed = 30122006;
+    function rand() {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    function randRange(min, max) {
+      return min + (max - min) * rand();
+    }
+    function clamp(v, lo, hi) {
+      return v < lo ? lo : v > hi ? hi : v;
+    }
+    function easeOutCubic(t) {
+      const inv = 1 - t;
+      return 1 - inv * inv * inv;
+    }
+    function easeOutQuint(t) {
+      const inv = 1 - t;
+      return 1 - inv * inv * inv * inv * inv;
+    }
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+    function easeOutBackSoft(t) {
+      const c1 = 0.72; // refined botanical unfurl, no cartoony bounce
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    }
+
+    // ------------------------------------------------------------------
+    // FULL DEVICE PIXEL RATIO RESIZE
+    // ------------------------------------------------------------------
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+    let DPR = window.devicePixelRatio || 1;
+    let BASE_SCALE = 1;
+    let CENTER_X = W / 2;
+    let CENTER_Y = H * 0.44;
+
+    function resize() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      DPR = window.devicePixelRatio || 1;
+      canvas.width = Math.round(W * DPR);
+      canvas.height = Math.round(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+      // Bouquet fits cleanly ~74% of viewport height, shifted up away from name
+      const aspect = W / Math.max(1, H);
+      if (aspect < 0.75) {
+        BASE_SCALE = Math.min(W * 0.135, H * 0.088);
+        CENTER_Y = H * 0.44;
+      } else {
+        BASE_SCALE = Math.min(H * 0.095, W * 0.072);
+        CENTER_Y = H * 0.44;
+      }
+      CENTER_X = W * 0.5;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    // ------------------------------------------------------------------
+    // 3D ROTATION & PERSPECTIVE PROJECTION
+    // ------------------------------------------------------------------
+    let rotY = 0;
+    let rotX = 0;
+    const FOV = 15.5;
+
+    function project(x, y, z) {
+      // Rotate around Y then X
+      const cosY = Math.cos(rotY);
+      const sinY = Math.sin(rotY);
+      const rx = x * cosY + z * sinY;
+      const rz1 = -x * sinY + z * cosY;
+
+      const cosX = Math.cos(rotX);
+      const sinX = Math.sin(rotX);
+      const ry = y * cosX - rz1 * sinX;
+      const rz = y * sinX + rz1 * cosX;
+
+      const persp = FOV / (FOV - rz);
+      return {
+        x: CENTER_X + rx * BASE_SCALE * persp,
+        y: CENTER_Y - ry * BASE_SCALE * persp,
+        z: rz,
+        s: persp * BASE_SCALE,
+      };
+    }
+
+    // Helper: draw crisp dotted polyline
+    function strokeDotted(points, color, width, dashGap, glowBlur, alpha = 1) {
+      if (points.length < 2 || alpha <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.setLineDash([0.1, dashGap]);
+      if (glowBlur > 0) {
+        ctx.shadowColor = color;
+        ctx.shadowBlur = glowBlur;
+      }
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, points[0].y);
+      for (let i = 1; i < points.length; i++) {
+        ctx.lineTo(points[i].x, points[i].y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // ------------------------------------------------------------------
+    // 1. BACKGROUND TWINKLING STARS
+    // ------------------------------------------------------------------
+    const stars = [];
+    for (let i = 0; i < 180; i++) {
+      stars.push({
+        nx: rand(),
+        ny: rand(),
+        r: randRange(0.5, 1.7),
+        phase: randRange(0, Math.PI * 2),
+        speed: randRange(0.9, 2.4),
+        color: rand() < 0.2 ? '#ffdce8' : rand() < 0.4 ? '#fff1c9' : '#ffffff',
+      });
+    }
+
+    function drawStars(animTime, t) {
+      const fade = easeOutCubic(clamp(animTime / 0.85, 0, 1));
+      for (let i = 0; i < stars.length; i++) {
+        const s = stars[i];
+        const tw = 0.22 + 0.78 * Math.pow(0.5 + 0.5 * Math.sin(t * s.speed + s.phase), 2.2);
+        ctx.globalAlpha = tw * 0.78 * fade;
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.nx * W, s.ny * H, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Subtle luxury ambient glow behind the bouquet (breathes gently)
+    function drawAmbientAura(animTime, t) {
+      const p = easeOutCubic(clamp(animTime / 2.2, 0, 1));
+      if (p <= 0.01) return;
+      const breathe = 0.92 + 0.08 * Math.sin(t * 0.65);
+      const r = BASE_SCALE * 5.6 * breathe;
+      const g = ctx.createRadialGradient(CENTER_X, CENTER_Y - BASE_SCALE * 0.6, r * 0.05, CENTER_X, CENTER_Y - BASE_SCALE * 0.3, r);
+      g.addColorStop(0, `rgba(92, 22, 54, ${0.28 * p})`);
+      g.addColorStop(0.42, `rgba(54, 14, 34, ${0.14 * p})`);
+      g.addColorStop(0.75, `rgba(28, 12, 6, ${0.05 * p})`);
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.save();
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+
+    // Delicate floating golden/rose stardust motes (very sparse, luxury feel)
+    const motes = [];
+    for (let i = 0; i < 22; i++) {
+      motes.push({
+        x: randRange(-4.8, 4.8),
+        y: randRange(-3.2, 4.8),
+        z: randRange(-1.4, 1.4),
+        vy: randRange(0.12, 0.28),
+        sway: randRange(0.18, 0.45),
+        ph: randRange(0, Math.PI * 2),
+        r: randRange(0.8, 1.7),
+        col: rand() < 0.5 ? '#ffe399' : '#ffb8d8',
+      });
+    }
+
+    function drawAmbientMotes(animTime, t, dt) {
+      const fade = easeOutCubic(clamp((animTime - 1.2) / 1.8, 0, 1));
+      if (fade <= 0.01) return;
+      ctx.save();
+      for (const m of motes) {
+        m.y += m.vy * dt;
+        if (m.y > 4.9) m.y = -3.3;
+        const mx = m.x + Math.sin(t * 0.55 + m.ph) * m.sway;
+        const pr = project(mx, m.y, m.z);
+        const tw = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.1 + m.ph), 2);
+        ctx.globalAlpha = fade * tw * 0.52;
+        ctx.fillStyle = m.col;
+        ctx.shadowColor = m.col;
+        ctx.shadowBlur = 6;
+        ctx.beginPath();
+        ctx.arc(pr.x, pr.y, m.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // ------------------------------------------------------------------
+    // 2. CONE WRAP DATA (30 fine pink dotted lines, narrow at neck)
+    // ------------------------------------------------------------------
+    const NECK_Y = -0.82;
+    const TOP_Y = 2.65;
+    const BOT_Y = -3.05;
+
+    function conePt(v, angle) {
+      // v: 0 bottom skirt -> 0.42 neck -> 1.0 scalloped upper collar
+      if (v < 0.42) {
+        const t = (0.42 - v) / 0.42;
+        const r = 0.44 + t * 0.68 + Math.sin(angle * 8) * 0.03 * t;
+        return {
+          x: Math.cos(angle) * r,
+          y: NECK_Y - t * (NECK_Y - BOT_Y),
+          z: Math.sin(angle) * r,
+        };
+      } else {
+        const t = (v - 0.42) / 0.58;
+        const backRaise = Math.max(0, -Math.sin(angle)) * 0.88 * Math.pow(t, 1.05);
+        const frontDip = Math.max(0, Math.sin(angle)) * 0.32 * Math.pow(t, 1.15);
+        const ruffle = Math.sin(angle * 5) * 0.16 * Math.pow(t, 1.5);
+        const r = 0.44 + Math.pow(t, 0.96) * 2.95 + Math.sin(angle * 10) * 0.06 * t;
+        return {
+          x: Math.cos(angle) * r,
+          y: NECK_Y + t * (TOP_Y - NECK_Y) + backRaise - frontDip + ruffle,
+          z: Math.sin(angle) * r - Math.max(0, -Math.sin(angle)) * 0.35 * t,
+        };
+      }
+    }
+
+    function drawWrap(progress) {
+      if (progress <= 0.01) return;
+      const p = easeOutCubic(progress);
+
+      // Soft dark rose opaque cone silhouette behind dotted ribs
+      const topArc = [];
+      const botArc = [];
+      for (let i = 0; i <= 48; i++) {
+        const a = Math.PI + (i / 48) * Math.PI; // back half
+        topArc.push(project(conePt(1.0, a).x, conePt(1.0, a).y, conePt(1.0, a).z));
+      }
+      for (let i = 48; i >= 0; i--) {
+        const a = (i / 48) * Math.PI; // front half
+        const pt = conePt(0.0, a);
+        botArc.push(project(pt.x, pt.y, pt.z));
+      }
+
+      const neckL = project(conePt(0.42, Math.PI).x, conePt(0.42, Math.PI).y, conePt(0.42, Math.PI).z);
+      const neckR = project(conePt(0.42, 0).x, conePt(0.42, 0).y, conePt(0.42, 0).z);
+
+      ctx.save();
+      ctx.globalAlpha = p * 0.96;
+      const wg = ctx.createLinearGradient(0, CENTER_Y - 3.4 * BASE_SCALE, 0, CENTER_Y + 3.2 * BASE_SCALE);
+      wg.addColorStop(0, '#2a0918');
+      wg.addColorStop(0.55, '#19050e');
+      wg.addColorStop(1, '#120309');
+      ctx.fillStyle = wg;
+      ctx.beginPath();
+      ctx.moveTo(topArc[0].x, topArc[0].y);
+      for (const q of topArc) ctx.lineTo(q.x, q.y);
+      ctx.lineTo(neckR.x, neckR.y);
+      ctx.lineTo(botArc[0].x, botArc[0].y);
+      for (const q of botArc) ctx.lineTo(q.x, q.y);
+      ctx.lineTo(neckL.x, neckL.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Draw 30 crisp pink dotted longitudinal ribs unfurling outward from the neck (v=0.42)
+      const ribCount = 30;
+      const totalVSteps = 28;
+      for (let i = 0; i < ribCount; i++) {
+        const ang = (i / ribCount) * Math.PI * 2;
+        const stagger = (Math.sin(ang) * 0.5 + 0.5) * 0.14;
+        const rp = easeOutQuint(clamp((progress - stagger) / 0.86, 0, 1));
+        if (rp <= 0.01) continue;
+
+        const vMin = 0.42 - 0.42 * rp;
+        const vMax = 0.42 + 0.58 * rp;
+        const pts = [];
+        let zSum = 0;
+        for (let s = 0; s <= totalVSteps; s++) {
+          const v = vMin + (s / totalVSteps) * (vMax - vMin);
+          const cp = conePt(v, ang);
+          const pr = project(cp.x, cp.y, cp.z);
+          pts.push(pr);
+          zSum += pr.z;
+        }
+        const frontFactor = clamp((zSum / pts.length + 3) / 6, 0.25, 1);
+        const col = i % 2 === 0 ? '#ff9ac4' : '#ff6fa8';
+        strokeDotted(pts, col, 1.55, 5.2, 5.5 * frontFactor, rp * (0.4 + 0.56 * frontFactor));
+      }
+
+      // Scalloped upper collar dotted rim + lower skirt dotted rim fading in as ribs reach them
+      [1.0, 0.86, 0.72, 0.42, 0.0].forEach((v) => {
+        const distFromNeck = Math.abs(v - 0.42) / 0.58;
+        const rimP = easeOutCubic(clamp((progress - distFromNeck * 0.55) / 0.45, 0, 1));
+        if (rimP <= 0.01) return;
+        const rimPts = [];
+        for (let i = 0; i <= 76; i++) {
+          const a = (i / 76) * Math.PI * 2;
+          const cp = conePt(v, a);
+          rimPts.push(project(cp.x, cp.y, cp.z));
+        }
+        const isEdge = v === 1.0 || v === 0.0;
+        strokeDotted(
+          rimPts,
+          isEdge ? '#ffc6df' : '#ff86b7',
+          isEdge ? 2.15 : 1.3,
+          isEdge ? 4.8 : 6.0,
+          isEdge ? 7.5 : 3,
+          rimP * (isEdge ? 0.94 : 0.48)
+        );
+      });
+    }
+
+    // ------------------------------------------------------------------
+    // 3. 8 ROSES IN A ROUND 3D DOME (6 rings: 9, 8, 7, 6, 5, 4 petals)
+    //    Each petal = closed bezier shape + dark see-through-proof fill
+    //               + crisp dotted glowing outline (setLineDash [0.1, 4])
+    // ------------------------------------------------------------------
+    const ROSE_RINGS = [9, 8, 7, 6, 5, 4]; // outer -> inner
+    const ROSES = [
+      // Back & outer ring first, biggest GOLDEN rose front centre
+      { x: 0.0,   y: 3.12, z: -0.45, r: 0.98, isGold: true,  order: 7 },
+      { x: -1.32, y: 2.75, z: -0.05, r: 1.02, isGold: false, order: 5 },
+      { x: 1.32,  y: 2.75, z: -0.05, r: 1.02, isGold: false, order: 6 },
+      { x: -2.18, y: 1.56, z: 0.15,  r: 1.04, isGold: true,  order: 3 },
+      { x: 2.18,  y: 1.56, z: 0.15,  r: 1.04, isGold: true,  order: 4 },
+      { x: -1.38, y: 0.42, z: 0.52,  r: 1.02, isGold: false, order: 1 },
+      { x: 1.38,  y: 0.42, z: 0.52,  r: 1.02, isGold: false, order: 2 },
+      // BIGGEST GOLDEN ROSE FRONT CENTRE
+      { x: 0.0,   y: 1.48, z: 0.95,  r: 1.28, isGold: true,  order: 0 },
+    ];
+
+    function drawRose(rose, animTime, t) {
+      const delay = 1.25 + rose.order * 0.36;
+      const raw = clamp((animTime - delay) / 1.15, 0, 1);
+      if (raw <= 0.005) return;
+
+      const c = project(rose.x, rose.y, rose.z);
+      const scale = Math.max(0.01, easeOutBackSoft(raw));
+      const baseR = rose.r * c.s * scale;
+      const swirl = (1 - easeOutQuint(raw)) * -0.32;
+
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(swirl);
+
+      const outerDot = rose.isGold ? '#ffe394' : '#ff9fc7';
+      const innerDot = rose.isGold ? '#fff5d1' : '#ffd5e7';
+      const fillOuter = rose.isGold ? '#221606' : '#220713';
+      const fillMid = rose.isGold ? '#38250b' : '#3a0e21';
+      const fillInner = rose.isGold ? '#523812' : '#561833';
+
+      // Soft aura behind the rose so it glows gently against the wrap
+      const backGlow = ctx.createRadialGradient(0, 0, baseR * 0.1, 0, 0, baseR * 1.15);
+      backGlow.addColorStop(0, rose.isGold ? 'rgba(255,212,110,0.20)' : 'rgba(255,120,175,0.20)');
+      backGlow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = backGlow;
+      ctx.beginPath();
+      ctx.arc(0, 0, baseR * 1.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Draw 6 concentric rings: 9, 8, 7, 6, 5, 4 petals (outermost behind -> innermost on top)
+      for (let ri = 0; ri < ROSE_RINGS.length; ri++) {
+        const ringDelay = ri * 0.07;
+        const rProg = clamp((raw - ringDelay) / 0.62, 0, 1);
+        if (rProg <= 0.01) continue;
+        const rEase = easeOutCubic(rProg);
+
+        const count = ROSE_RINGS[ri];
+        const f = ri / (ROSE_RINGS.length - 1); // 0 outer -> 1 inner
+        const pLen = baseR * (1.02 - f * 0.60) * (0.45 + 0.55 * rEase);
+        const pWid = pLen * (0.58 - f * 0.10);
+        const rotOffset = ri * 0.42 + rose.order * 0.27;
+
+        const strokeCol = ri >= 3 ? innerDot : outerDot;
+        const dashGap = Math.max(3.2, 4.3 - f * 0.8);
+
+        for (let p = 0; p < count; p++) {
+          const ang = (p / count) * Math.PI * 2 + rotOffset;
+          ctx.save();
+          ctx.rotate(ang);
+
+          // Closed cubic Bezier rose petal path
+          ctx.beginPath();
+          ctx.moveTo(0, -pLen * 0.04);
+          ctx.bezierCurveTo(
+            -pWid * 1.05, -pLen * 0.30,
+            -pWid * 0.90, -pLen * 0.92,
+            0, -pLen
+          );
+          ctx.bezierCurveTo(
+            pWid * 0.90, -pLen * 0.92,
+            pWid * 1.05, -pLen * 0.30,
+            0, -pLen * 0.04
+          );
+          ctx.closePath();
+
+          // Dark see-through-proof gradient fill so every petal stands out cleanly
+          const pg = ctx.createRadialGradient(0, -pLen * 0.28, pLen * 0.05, 0, -pLen * 0.52, pLen * 0.95);
+          if (ri >= 4) {
+            pg.addColorStop(0, fillInner);
+            pg.addColorStop(1, fillMid);
+          } else if (ri >= 2) {
+            pg.addColorStop(0, fillMid);
+            pg.addColorStop(1, fillOuter);
+          } else {
+            pg.addColorStop(0, fillOuter);
+            pg.addColorStop(1, '#12050b');
+          }
+          ctx.fillStyle = pg;
+          ctx.globalAlpha = 0.97 * rEase;
+          ctx.fill();
+
+          // Crisp dotted glowing outline
+          ctx.strokeStyle = strokeCol;
+          ctx.lineWidth = Math.max(1.35, 2.25 - f * 0.6);
+          ctx.lineCap = 'round';
+          ctx.setLineDash([0.1, dashGap]);
+          ctx.shadowColor = strokeCol;
+          ctx.shadowBlur = 5.5;
+          ctx.globalAlpha = rEase * 0.98;
+          ctx.stroke();
+
+          ctx.restore();
+        }
+      }
+
+      // Soft white glowing center with delicate pulsing stamen halo
+      const centerP = easeOutCubic(clamp((raw - 0.38) / 0.62, 0, 1));
+      if (centerP > 0.01) {
+        const pulse = 0.92 + 0.08 * Math.sin(t * 2.2 + rose.order);
+        const glowR = baseR * 0.30 * centerP * pulse;
+        const cg = ctx.createRadialGradient(0, 0, 0, 0, 0, glowR);
+        cg.addColorStop(0, 'rgba(255,255,255,1)');
+        cg.addColorStop(0.32, rose.isGold ? 'rgba(255,244,205,0.88)' : 'rgba(255,228,240,0.88)');
+        cg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.arc(0, 0, glowR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Tiny delicate stamen dewdrops around center
+        ctx.fillStyle = rose.isGold ? '#fff5cf' : '#ffe6f2';
+        ctx.globalAlpha = centerP * 0.85;
+        for (let k = 0; k < 6; k++) {
+          const sa = (k / 6) * Math.PI * 2 + rose.order * 0.5;
+          ctx.beginPath();
+          ctx.arc(Math.cos(sa) * baseR * 0.14, Math.sin(sa) * baseR * 0.14, Math.max(1.1, baseR * 0.024), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // ------------------------------------------------------------------
+    // 4. WHITE BABY'S BREATH DOT CLUSTERS
+    // ------------------------------------------------------------------
+    const BABY_SPOTS = [
+      { x: -0.78, y: 2.15, z: 0.58 }, { x: 0.78,  y: 2.15, z: 0.58 },
+      { x: -1.78, y: 2.25, z: 0.22 }, { x: 1.78,  y: 2.25, z: 0.22 },
+      { x: -1.96, y: 0.92, z: 0.45 }, { x: 1.96,  y: 0.92, z: 0.45 },
+      { x: -0.72, y: 0.68, z: 0.85 }, { x: 0.72,  y: 0.68, z: 0.85 },
+      { x: -0.76, y: 3.16, z: -0.1 }, { x: 0.76,  y: 3.16, z: -0.1 },
+      { x: -2.75, y: 1.95, z: 0.0  }, { x: 2.75,  y: 1.95, z: 0.0  },
+      { x: -1.35, y: 3.42, z: -0.2 }, { x: 1.35,  y: 3.42, z: -0.2 },
+    ];
+    const babyDots = [];
+    BABY_SPOTS.forEach((sp) => {
+      for (let i = 0; i < 6; i++) {
+        babyDots.push({
+          x: sp.x + randRange(-0.22, 0.22),
+          y: sp.y + randRange(-0.18, 0.22),
+          z: sp.z + randRange(-0.08, 0.12),
+          r: randRange(1.4, 2.5),
+          ph: randRange(0, Math.PI * 2),
+        });
+      }
+    });
+
+    function drawBabysBreath(animTime, t) {
+      const p = easeOutCubic(clamp((animTime - 3.3) / 1.0, 0, 1));
+      if (p <= 0.01) return;
+      ctx.save();
+      ctx.shadowColor = '#ffffff';
+      ctx.shadowBlur = 5;
+      ctx.fillStyle = '#ffffff';
+      for (let i = 0; i < babyDots.length; i++) {
+        const d = babyDots[i];
+        const pr = project(d.x, d.y, d.z);
+        const tw = 0.65 + 0.35 * Math.sin(t * 2.4 + d.ph);
+        ctx.globalAlpha = p * tw * 0.95;
+        ctx.beginPath();
+        ctx.arc(pr.x, pr.y, d.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // ------------------------------------------------------------------
+    // 5. LARGE GOLDEN BOW IN FRONT OF NECK (6 parallel dotted loops/side + 2 long tails)
+    // ------------------------------------------------------------------
+    function drawGoldenBow(animTime) {
+      const raw = clamp((animTime - 4.15) / 1.45, 0, 1);
+      if (raw <= 0.01) return;
+
+      const bandP = easeOutCubic(clamp(raw / 0.32, 0, 1));
+      const loopP = easeOutQuint(clamp((raw - 0.14) / 0.62, 0, 1));
+      const tailP = easeInOutCubic(clamp((raw - 0.36) / 0.64, 0, 1));
+      const knotP = easeOutBackSoft(clamp((raw - 0.08) / 0.42, 0, 1));
+
+      const bowZ = 0.68;
+
+      // Neck waist band (3 parallel dotted golden lines)
+      [-0.08, 0, 0.08].forEach((dy) => {
+        const band = [];
+        const maxSteps = Math.max(2, Math.floor(26 * bandP));
+        for (let i = 0; i <= maxSteps; i++) {
+          const a = (i / 26) * Math.PI;
+          band.push(project(Math.cos(a) * 0.50, NECK_Y + dy, Math.sin(a) * 0.50));
+        }
+        strokeDotted(band, dy === 0 ? '#fff0b8' : '#ffd059', 2.0, 4.5, 6, bandP * 0.95);
+      });
+
+      // Two long wide curling ribbon tails behind knot (5 parallel dotted strands)
+      if (tailP > 0.01) {
+        [-1, 1].forEach((side) => {
+          const ctrl = [
+            { x: side * 0.10, y: NECK_Y - 0.10, z: bowZ + 0.04 },
+            { x: side * 0.62, y: NECK_Y - 0.78, z: bowZ + 0.24 },
+            { x: side * 0.38, y: NECK_Y - 1.52, z: bowZ + 0.34 },
+            { x: side * 1.08, y: NECK_Y - 2.38, z: bowZ + 0.18 },
+          ];
+          const leftPts = [];
+          const rightPts = [];
+          const steps = Math.max(2, Math.floor(34 * tailP));
+          for (let s = 0; s <= steps; s++) {
+            const u = s / 34;
+            const mu = 1 - u;
+            const bx = mu*mu*mu*ctrl[0].x + 3*mu*mu*u*ctrl[1].x + 3*mu*u*u*ctrl[2].x + u*u*u*ctrl[3].x;
+            const by = mu*mu*mu*ctrl[0].y + 3*mu*mu*u*ctrl[1].y + 3*mu*u*u*ctrl[2].y + u*u*u*ctrl[3].y;
+            const bz = mu*mu*mu*ctrl[0].z + 3*mu*mu*u*ctrl[1].z + 3*mu*u*u*ctrl[2].z + u*u*u*ctrl[3].z;
+            const hw = 0.16 + Math.sin(u * Math.PI * 0.85) * 0.13;
+            leftPts.push(project(bx - hw, by, bz));
+            rightPts.push(project(bx + hw, by, bz));
+          }
+
+          ctx.save();
+          ctx.fillStyle = 'rgba(42, 26, 6, 0.86)';
+          ctx.globalAlpha = tailP * 0.92;
+          ctx.beginPath();
+          ctx.moveTo(leftPts[0].x, leftPts[0].y);
+          for (const q of leftPts) ctx.lineTo(q.x, q.y);
+          for (let i = rightPts.length - 1; i >= 0; i--) ctx.lineTo(rightPts[i].x, rightPts[i].y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+
+          for (let strand = 0; strand < 5; strand++) {
+            const sf = strand / 4 - 0.5;
+            const sPts = [];
+            for (let s = 0; s <= steps; s++) {
+              const u = s / 34;
+              const mu = 1 - u;
+              const bx = mu*mu*mu*ctrl[0].x + 3*mu*mu*u*ctrl[1].x + 3*mu*u*u*ctrl[2].x + u*u*u*ctrl[3].x;
+              const by = mu*mu*mu*ctrl[0].y + 3*mu*mu*u*ctrl[1].y + 3*mu*u*u*ctrl[2].y + u*u*u*ctrl[3].y;
+              const bz = mu*mu*mu*ctrl[0].z + 3*mu*mu*u*ctrl[1].z + 3*mu*u*u*ctrl[2].z + u*u*u*ctrl[3].z;
+              const hw = 0.16 + Math.sin(u * Math.PI * 0.85) * 0.13;
+              sPts.push(project(bx + sf * 2 * hw, by, bz + 0.02));
+            }
+            const isEdge = strand === 0 || strand === 4;
+            strokeDotted(sPts, isEdge ? '#fff1bd' : '#ffcb52', isEdge ? 2.2 : 1.5, isEdge ? 4.4 : 5.2, isEdge ? 7 : 4, tailP * 0.96);
+          }
+        });
+      }
+
+      // 6 parallel dotted loops on EACH side unfurling from the knot outward
+      if (loopP > 0.01) {
+        [-1, 1].forEach((side) => {
+          for (let l = 0; l < 6; l++) {
+            const frac = l / 5 - 0.5;
+            const pts = [];
+            const maxS = Math.max(2, Math.floor(38 * loopP));
+            for (let s = 0; s <= maxS; s++) {
+              const t = (s / 38) * Math.PI;
+              const sinT = Math.sin(t);
+              const x = side * Math.pow(sinT, 0.82) * (1.62 + frac * 0.24);
+              const y = NECK_Y + Math.sin(t * 2) * 0.48 + sinT * 0.16 + frac * (0.14 + sinT * 0.42);
+              const z = bowZ + sinT * 0.26 + (1 - Math.abs(frac) * 2) * 0.06;
+              pts.push(project(x, y, z));
+            }
+            const isEdge = l === 0 || l === 5;
+            strokeDotted(
+              pts,
+              isEdge ? '#fff2c2' : '#ffcb52',
+              isEdge ? 2.3 : 1.55,
+              isEdge ? 4.3 : 5.0,
+              isEdge ? 8 : 4,
+              loopP * 0.98
+            );
+          }
+        });
+      }
+
+      // Glowing golden central knot
+      if (knotP > 0.01) {
+        const kp = project(0, NECK_Y, bowZ + 0.18);
+        const kr = 0.44 * kp.s * Math.max(0.05, knotP);
+        ctx.save();
+        const kg = ctx.createRadialGradient(kp.x, kp.y, 0, kp.x, kp.y, kr);
+        kg.addColorStop(0, '#fff9de');
+        kg.addColorStop(0.45, '#ffd059');
+        kg.addColorStop(1, 'rgba(255,190,60,0)');
+        ctx.globalAlpha = Math.min(1, knotP);
+        ctx.fillStyle = kg;
+        ctx.beginPath();
+        ctx.arc(kp.x, kp.y, kr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 6. TWINKLING HEART-SHAPED FAIRY LIGHTS
+    // ------------------------------------------------------------------
+    function drawHeartLights(animTime, t) {
+      const raw = clamp((animTime - 5.0) / 1.4, 0, 1);
+      if (raw <= 0.01) return;
+      const traceP = easeInOutCubic(raw);
+
+      const hearts = [
+        { scale: 0.245, ox: 0,     oy: 1.28, oz: -0.25, tilt: 0,    bulbs: 22 },
+        { scale: 0.056, ox: -3.55, oy: 2.95, oz: 0.15,  tilt: 0.22, bulbs: 6 },
+        { scale: 0.056, ox: 3.55,  oy: 2.95, oz: 0.15,  tilt: -0.22, bulbs: 6 },
+      ];
+
+      hearts.forEach((h, hIdx) => {
+        const hp = easeInOutCubic(clamp((raw - hIdx * 0.16) / 0.84, 0, 1));
+        if (hp <= 0.01) return;
+        const pts = [];
+        const steps = 120;
+        const cosT = Math.cos(h.tilt);
+        const sinT = Math.sin(h.tilt);
+        const drawMax = Math.max(2, Math.floor(steps * hp));
+        for (let i = 0; i <= steps; i++) {
+          const a = Math.PI + (i / steps) * Math.PI * 2; // start cleanly at bottom tip
+          const hx = 16 * Math.pow(Math.sin(a), 3) * h.scale;
+          const hy = (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * h.scale;
+          const rx = hx * cosT - hy * sinT + h.ox;
+          const ry = hx * sinT + hy * cosT + h.oy;
+          pts.push(project(rx, ry, h.oz + Math.sin(a) * 0.12));
+        }
+
+        strokeDotted(pts.slice(0, drawMax + 1), '#ffd47d', 1.25, 5.6, 4.5, hp * 0.72);
+
+        const bulbStep = Math.floor(steps / h.bulbs);
+        for (let i = 0; i < drawMax; i += bulbStep) {
+          const bp = pts[i];
+          const tw = 0.45 + 0.55 * Math.sin(t * 3.0 + i * 0.65);
+          const br = (3.1 + 2.8 * tw) * Math.min(1, traceP * 1.15);
+          const bg = ctx.createRadialGradient(bp.x, bp.y, 0, bp.x, bp.y, br * 2.2);
+          bg.addColorStop(0, '#ffffff');
+          bg.addColorStop(0.32, '#ffe89e');
+          bg.addColorStop(1, 'rgba(255,215,120,0)');
+          ctx.save();
+          ctx.globalAlpha = hp * (0.65 + 0.35 * tw);
+          ctx.fillStyle = bg;
+          ctx.beginPath();
+          ctx.arc(bp.x, bp.y, br * 2.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      });
+    }
+
+    // ------------------------------------------------------------------
+    // 7. FLAPPING PINK BUTTERFLIES (Two-wing crisp silhouette)
+    // ------------------------------------------------------------------
+    const BUTTERFLIES = [
+      { x: -3.28, y: 2.02, z: 0.65, s: 0.68, tilt: 0.34, ph: 0.2 },
+      { x: 3.28,  y: 1.98, z: 0.65, s: 0.66, tilt: -0.32, ph: 1.7 },
+      { x: -2.62, y: 3.56, z: 0.35, s: 0.56, tilt: 0.24, ph: 3.0 },
+      { x: 2.62,  y: 3.52, z: 0.35, s: 0.56, tilt: -0.24, ph: 4.3 },
+    ];
+
+    function drawButterflies(animTime, t) {
+      const p = easeOutCubic(clamp((animTime - 4.85) / 1.0, 0, 1));
+      if (p <= 0.01) return;
+
+      // Gentle entry glide from outer sides
+      BUTTERFLIES.forEach((b, idx) => {
+        const bp = easeOutQuint(clamp((animTime - (5.25 + idx * 0.18)) / 1.15, 0, 1));
+        if (bp <= 0.01) return;
+        const entryX = b.x + (1 - bp) * (b.x < 0 ? -1.8 : 1.8);
+        const entryY = b.y + (1 - bp) * 0.9;
+        const pr = project(entryX, entryY + Math.sin(t * 1.2 + b.ph) * 0.22, b.z);
+        const flap = 0.28 + 0.72 * Math.abs(Math.sin(t * 6.8 + b.ph));
+        const sc = b.s * pr.s * (0.35 + 0.65 * bp);
+
+        ctx.save();
+        ctx.translate(pr.x, pr.y);
+        ctx.rotate(b.tilt + Math.sin(t * 0.9 + b.ph) * 0.08);
+        ctx.globalAlpha = bp;
+
+        [-1, 1].forEach((side) => {
+          ctx.save();
+          ctx.scale(side * flap, 1);
+
+          // Proper butterfly forewing + hindwing closed Bezier path
+          ctx.beginPath();
+          ctx.moveTo(0, -0.06 * sc);
+          ctx.bezierCurveTo(0.28 * sc, -0.62 * sc, 0.88 * sc, -0.48 * sc, 0.58 * sc, -0.02 * sc);
+          ctx.bezierCurveTo(0.72 * sc, 0.14 * sc, 0.44 * sc, 0.54 * sc, 0.04 * sc, 0.26 * sc);
+          ctx.closePath();
+
+          ctx.fillStyle = 'rgba(72, 16, 42, 0.82)';
+          ctx.fill();
+          ctx.strokeStyle = '#ffadd2';
+          ctx.lineWidth = 1.8;
+          ctx.lineCap = 'round';
+          ctx.setLineDash([0.1, 4.0]);
+          ctx.shadowColor = '#ff85bb';
+          ctx.shadowBlur = 7;
+          ctx.stroke();
+
+          ctx.restore();
+        });
+
+        // Tiny glowing body
+        ctx.fillStyle = '#fff0f7';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, Math.max(1.5, 0.03 * sc), Math.max(5, 0.22 * sc), 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    // ------------------------------------------------------------------
+    // 8. DETAILED WHITE SNOWFLAKES
+    // ------------------------------------------------------------------
+    const SNOWFLAKES = [
+      { x: -3.95, y: 1.05, z: -0.2, s: 0.26 },
+      { x: 3.95,  y: 1.25, z: -0.2, s: 0.26 },
+      { x: -3.35, y: 3.95, z: -0.3, s: 0.22 },
+      { x: 3.35,  y: 3.85, z: -0.3, s: 0.22 },
+      { x: -2.25, y: -1.35, z: 0.3, s: 0.20 },
+      { x: 2.25,  y: -1.25, z: 0.3, s: 0.20 },
+      { x: 0.0,   y: 4.18, z: -0.2, s: 0.20 },
+      { x: -4.25, y: -0.35, z: -0.5, s: 0.22 },
+      { x: 4.25,  y: -0.25, z: -0.5, s: 0.22 },
+    ];
+
+    function drawSnowflakes(animTime, t) {
+      const p = easeOutCubic(clamp((animTime - 4.9) / 1.0, 0, 1));
+      if (p <= 0.01) return;
+
+      ctx.save();
+      ctx.strokeStyle = '#eef6ff';
+      ctx.lineCap = 'round';
+      ctx.shadowColor = '#cfe8ff';
+      ctx.shadowBlur = 5;
+
+      SNOWFLAKES.forEach((sf, i) => {
+        const pr = project(sf.x, sf.y + Math.sin(t * 0.7 + i) * 0.16, sf.z);
+        const r = sf.s * pr.s * p;
+        ctx.save();
+        ctx.translate(pr.x, pr.y);
+        ctx.rotate(t * (i % 2 === 0 ? 0.25 : -0.25) + i);
+        ctx.globalAlpha = p * 0.85;
+        ctx.lineWidth = 1.4;
+        for (let arm = 0; arm < 6; arm++) {
+          ctx.rotate(Math.PI / 3);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, -r);
+          ctx.moveTo(0, -r * 0.58);
+          ctx.lineTo(-r * 0.24, -r * 0.80);
+          ctx.moveTo(0, -r * 0.58);
+          ctx.lineTo(r * 0.24, -r * 0.80);
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
+      ctx.restore();
+    }
+
+    // ------------------------------------------------------------------
+    // 9. CLICK / TAP HEART BURST SURPRISE
+    // ------------------------------------------------------------------
+    const burstHearts = [];
+    let surpriseTimer = null;
+
+    function triggerHeartBurst() {
+      const colors = ['#ff85bb', '#ffdf8c', '#ffc0dc', '#ffffff'];
+      for (let i = 0; i < 48; i++) {
+        const ang = randRange(0, Math.PI * 2);
+        const spd = randRange(90, 260);
+        burstHearts.push({
+          x: CENTER_X + randRange(-90, 90),
+          y: CENTER_Y - randRange(-40, 120),
+          vx: Math.cos(ang) * spd * 0.85,
+          vy: -Math.abs(Math.sin(ang) * spd) - randRange(50, 140),
+          size: randRange(7, 16),
+          life: 1,
+          decay: randRange(0.38, 0.62),
+          color: colors[i % colors.length],
+        });
+      }
+      surpriseEl.classList.add('visible');
+      clearTimeout(surpriseTimer);
+      surpriseTimer = setTimeout(() => surpriseEl.classList.remove('visible'), 4000);
+    }
+
+    function drawBurstHearts(dt) {
+      for (let i = burstHearts.length - 1; i >= 0; i--) {
+        const h = burstHearts[i];
+        h.x += h.vx * dt;
+        h.y += h.vy * dt;
+        h.vx *= 0.96;
+        h.vy *= 0.97;
+        h.life -= h.decay * dt;
+        if (h.life <= 0) {
+          burstHearts.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.translate(h.x, h.y);
+        const s = h.size * (0.6 + 0.4 * h.life);
+        ctx.globalAlpha = Math.max(0, h.life);
+        ctx.fillStyle = h.color;
+        ctx.shadowColor = h.color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.moveTo(0, s * 0.4);
+        ctx.bezierCurveTo(-s, -s * 0.2, -s * 0.9, -s, 0, -s * 0.35);
+        ctx.bezierCurveTo(s * 0.9, -s, s, -s * 0.2, 0, s * 0.4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // INTERACTIONS: mouse tilt, drag rotate, click hearts, R replay, F fullscreen
+    // ------------------------------------------------------------------
+    let isDragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    let totalDrag = 0;
+    let mouseTiltY = 0;
+    let mouseTiltX = 0;
+    let dragRotY = 0;
+    let dragRotX = 0;
+    let animTime = 0;
+    let textShown = false;
+    let lastTap = 0;
+    let isVisible = true;
+
+    function replay() {
+      animTime = 0;
+      textShown = false;
+      dedicationEl.classList.remove('visible');
+      hintEl.classList.remove('visible');
+      dragRotY = 0;
+      dragRotX = 0;
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    }
+
+    window.addEventListener('mousemove', (e) => {
+      if (isDragging) return;
+      mouseTiltY = ((e.clientX / W) * 2 - 1) * 0.14;
+      mouseTiltX = ((e.clientY / H) * 2 - 1) * 0.08;
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      totalDrag = 0;
+      canvas.classList.add('dragging');
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      totalDrag += Math.hypot(dx, dy);
+      lastX = e.clientX;
+      lastY = e.clientY;
+      dragRotY = clamp(dragRotY + dx * 0.006, -0.75, 0.75);
+      dragRotX = clamp(dragRotX + dy * 0.004, -0.30, 0.30);
+    });
+
+    canvas.addEventListener('pointerup', () => {
+      if (!isDragging) return;
+      isDragging = false;
+      canvas.classList.remove('dragging');
+      if (totalDrag < 8) {
+        const now = performance.now();
+        if (now - lastTap < 280) {
+          replay();
+        } else {
+          triggerHeartBurst();
+        }
+        lastTap = now;
+      }
+    });
+
+    canvas.addEventListener('pointercancel', () => {
+      isDragging = false;
+      canvas.classList.remove('dragging');
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'r' || e.key === 'R') replay();
+      if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+    });
+
+    window.addEventListener('message', (e) => {
+      if (!e.data) return;
+      if (e.data.type === 'stella-bouquet-visibility') {
+        isVisible = Boolean(e.data.visible);
+        if (isVisible) lastFrame = performance.now();
+      } else if (e.data.type === 'stella-bouquet-replay') {
+        isVisible = true;
+        lastFrame = performance.now();
+        replay();
+      }
+    });
+
+    // ------------------------------------------------------------------
+    // MAIN RENDER LOOP
+    // ------------------------------------------------------------------
+    let lastFrame = performance.now();
+    let totalTime = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      if (!isVisible) {
+        lastFrame = now;
+        return;
+      }
+      const dt = Math.min(0.05, (now - lastFrame) * 0.001);
+      lastFrame = now;
+      totalTime += dt;
+      animTime += dt;
+
+      if (!isDragging) {
+        dragRotY *= 0.94;
+        dragRotX *= 0.94;
+      }
+      const swayY = Math.sin(totalTime * 0.5) * 0.12;
+      rotY += (swayY + mouseTiltY + dragRotY - rotY) * 0.09;
+      rotX += (mouseTiltX + dragRotX - rotX) * 0.09;
+
+      // Clear pure black
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, W, H);
+
+      drawAmbientAura(animTime, totalTime);
+      drawStars(animTime, totalTime);
+      drawAmbientMotes(animTime, totalTime, dt);
+      drawHeartLights(animTime, totalTime);
+      drawWrap(clamp((animTime - 0.22) / 1.45, 0, 1));
+
+      // Painter's sort the 8 roses back-to-front by projected z
+      const sortedRoses = ROSES
+        .map((r) => ({ r, z: project(r.x, r.y, r.z).z }))
+        .sort((a, b) => a.z - b.z);
+      for (const item of sortedRoses) {
+        drawRose(item.r, animTime, totalTime);
+      }
+
+      drawBabysBreath(animTime, totalTime);
+      drawGoldenBow(animTime);
+      drawButterflies(animTime, totalTime);
+      drawSnowflakes(animTime, totalTime);
+      drawBurstHearts(dt);
+
+      if (!textShown && animTime >= 6.1) {
+        textShown = true;
+        dedicationEl.classList.add('visible');
+        hintEl.classList.add('visible');
+      }
+    }
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

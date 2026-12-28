@@ -141,14 +141,6 @@ export const MEMORIES_DATA: PhotoMemory[] = [
     imageSrc: null,
     videoSrc: '/assets/videos/stella-chats-calls.mp4',
   },
-  {
-    id: 'memory-05',
-    tag: 'Memory 04',
-    title: 'Early Morning College',
-    subtitle: 'Cool Breeze & Gentle Peace',
-    description: 'Talking on calls in the cool breeze during those early mornings while coming to college...\nThose moments had a different kind of peace.',
-    imageSrc: '/assets/photos/memory-final.jpg',
-  },
 ];
 
 /**

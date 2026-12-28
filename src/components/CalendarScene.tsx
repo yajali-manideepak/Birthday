@@ -211,17 +211,16 @@ export const CalendarScene: React.FC = () => {
                     key={day}
                     data-calendar-day30={isTargetDay ? 'true' : undefined}
                     onClick={() => handleDayClick(day)}
-                    className={`relative h-11 sm:h-13 rounded-xl flex flex-col items-center justify-center font-mono text-sm sm:text-base transition-all duration-300 cursor-pointer backdrop-blur-md ${
-                      isTargetDay
-                        ? 'bg-gradient-to-br from-gold-300/95 via-gold-500/90 to-amber-500/95 text-black font-extrabold shadow-[0_0_28px_rgba(212,175,55,0.85),inset_0_1px_1px_rgba(255,255,255,0.6)] animate-pulse hover:scale-110 ring-2 ring-white/50'
-                        : isChristmas
+                    className={`relative h-11 sm:h-13 rounded-xl flex flex-col items-center justify-center font-mono text-sm sm:text-base transition-all duration-300 cursor-pointer backdrop-blur-md ${isTargetDay
+                      ? 'bg-gradient-to-br from-gold-300/95 via-gold-500/90 to-amber-500/95 text-black font-extrabold shadow-[0_0_28px_rgba(212,175,55,0.85),inset_0_1px_1px_rgba(255,255,255,0.6)] animate-pulse hover:scale-110 ring-2 ring-white/50'
+                      : isChristmas
                         ? 'bg-gradient-to-br from-emerald-400/20 via-white/[0.08] to-red-500/20 border border-emerald-300/45 text-emerald-100 shadow-[0_4px_16px_rgba(16,185,129,0.22),inset_0_1px_0_rgba(255,255,255,0.25)] hover:scale-105'
                         : isNewYearEve
-                        ? 'bg-gradient-to-br from-purple-400/20 via-white/[0.08] to-gold-400/20 border border-gold-300/45 text-gold-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] hover:scale-105'
-                        : isSelected
-                        ? 'bg-white/20 text-white font-bold border border-gold-300/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]'
-                        : 'bg-white/[0.06] text-zinc-200 border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-white/[0.14] hover:text-gold-200 hover:border-gold-300/45'
-                    }`}
+                          ? 'bg-gradient-to-br from-purple-400/20 via-white/[0.08] to-gold-400/20 border border-gold-300/45 text-gold-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] hover:scale-105'
+                          : isSelected
+                            ? 'bg-white/20 text-white font-bold border border-gold-300/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]'
+                            : 'bg-white/[0.06] text-zinc-200 border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:bg-white/[0.14] hover:text-gold-200 hover:border-gold-300/45'
+                      }`}
                   >
                     {isTargetDay ? (
                       <div className="flex flex-col items-center leading-none">
