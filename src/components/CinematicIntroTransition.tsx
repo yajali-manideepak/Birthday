@@ -85,6 +85,8 @@ export const CinematicIntroTransition: React.FC<CinematicIntroTransitionProps> =
   const [cutWashKey, setCutWashKey] = useState<number>(0);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const heartsCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const heartsBurstFnRef = useRef<(() => void) | null>(null);
   const stageRef = useRef<IntroStage>('title');
   const completedRef = useRef<boolean>(false);
 
@@ -198,6 +200,78 @@ export const CinematicIntroTransition: React.FC<CinematicIntroTransitionProps> =
     };
   }, []);
 
+  // Floating Hearts Burst Overlay Canvas (exact user-supplied physics)
+  useEffect(() => {
+    const cvs = heartsCanvasRef.current;
+    if (!cvs) return;
+    const ctx = cvs.getContext('2d');
+    if (!ctx) return;
+
+    const resize = () => {
+      cvs.width = window.innerWidth;
+      cvs.height = window.innerHeight;
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    interface HeartPart {
+      x: number;
+      y: number;
+      vy: number;
+      sway: number;
+      swaySpeed: number;
+      size: number;
+      ch: string;
+      life: number;
+      max: number;
+    }
+
+    const hearts = ['❤️', '💖', '💕', '💗', '💓', '🩷'];
+    let parts: HeartPart[] = [];
+    let animId = 0;
+
+    const burst = () => {
+      const wave: HeartPart[] = Array.from({ length: 60 }, () => ({
+        x: Math.random() * cvs.width,
+        y: cvs.height + Math.random() * 200,
+        vy: -(Math.random() * 2.5 + 1.5),
+        sway: Math.random() * Math.PI * 2,
+        swaySpeed: Math.random() * 0.04 + 0.01,
+        size: Math.random() * 22 + 16,
+        ch: hearts[Math.floor(Math.random() * hearts.length)],
+        life: 400 + Math.random() * 100,
+        max: 500,
+      }));
+      parts = parts.length > 90 ? wave : parts.concat(wave);
+    };
+
+    heartsBurstFnRef.current = burst;
+
+    const loop = () => {
+      ctx.clearRect(0, 0, cvs.width, cvs.height);
+      for (const p of parts) {
+        p.y += p.vy;
+        p.sway += p.swaySpeed;
+        p.x += Math.sin(p.sway) * 1.2;
+        p.life--;
+        ctx.globalAlpha = Math.min(1, p.life / 100);
+        ctx.font = p.size + 'px serif';
+        ctx.fillText(p.ch, p.x, p.y);
+      }
+      ctx.globalAlpha = 1;
+      parts = parts.filter((p) => p.life > 0 && p.y > -50);
+      animId = window.requestAnimationFrame(loop);
+    };
+
+    animId = window.requestAnimationFrame(loop);
+
+    return () => {
+      heartsBurstFnRef.current = null;
+      window.removeEventListener('resize', resize);
+      window.cancelAnimationFrame(animId);
+    };
+  }, []);
+
   const triggerPortalExit = () => {
     if (completedRef.current) return;
     completedRef.current = true;
@@ -233,6 +307,9 @@ export const CinematicIntroTransition: React.FC<CinematicIntroTransitionProps> =
     }
 
     if (stage === 'reel') {
+      if (shotIndex === 0) {
+        heartsBurstFnRef.current?.();
+      }
       const currentShot = CINEMA_EDIT_SHOTS[shotIndex];
       const nextTimer = window.setTimeout(() => {
         if (shotIndex < CINEMA_EDIT_SHOTS.length - 1) {
@@ -375,6 +452,15 @@ export const CinematicIntroTransition: React.FC<CinematicIntroTransitionProps> =
           />
         </div>
       )}
+
+      {/* Floating Hearts Burst Canvas Over Slideshow */}
+      <canvas
+        ref={heartsCanvasRef}
+        className={`pointer-events-none fixed inset-0 z-30 w-full h-full transition-opacity duration-700 ${
+          portalOpen ? 'opacity-0' : 'opacity-100'
+        }`}
+        aria-hidden="true"
+      />
     </div>
   );
 };
