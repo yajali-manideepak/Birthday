@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#060510" />
-  <title>Happy Birthday Stella</title>
+  <title>Happy Birthday, Stella</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&display=swap" rel="stylesheet" />
@@ -32,17 +32,20 @@
     const canvas = document.getElementById('reveal-canvas');
     const ctx = canvas.getContext('2d');
 
-    // Logical 800x800 composition matching the Python script
     const W = 800, H = 800;
     const BG = '#060510';
     const GROUND_Y = 720;
     const DURATION = 24.0;
-    const QUOTE = ['Happy Birthday, Stella', 'I Love You', 'I Had No Words, So I Built This For You.'];
     const STOPS = [
       [245, 175, 220], // Soft pink
       [220, 180, 245], // Lavender
       [170, 205, 250], // Baby blue
-      [250, 210, 200], // Peach glow
+      [250, 210, 200], // Peach
+    ];
+    const QUOTE_LINES = [
+      { text: 'Happy Birthday, Stella', size: 42, y: 66, col: 'rgb(245,175,220)' },
+      { text: 'I Love You', size: 32, y: 112, col: 'rgb(170,205,250)' },
+      { text: 'I Had No Words, So I Built This For You.', size: 26, y: 150, col: 'rgb(220,180,245)' },
     ];
 
     let seed = 12;
@@ -53,122 +56,24 @@
     function easeInOut(t) { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
     function easeSine(t) { return Math.sin(clamp(t) * Math.PI * 0.5); }
 
-    function smoothClosed(pts, n = 10) {
-      const out = [];
-      const len = pts.length;
-      for (let i = 0; i < len; i++) {
-        const a = pts[(i - 1 + len) % len];
-        const b = pts[i];
-        const c = pts[(i + 1) % len];
-        const d = pts[(i + 2) % len];
-        for (let j = 0; j < n; j++) {
-          const t = j / n, t2 = t * t, t3 = t2 * t;
-          out.push([
-            0.5 * (2 * b[0] + (c[0] - a[0]) * t + (2 * a[0] - 5 * b[0] + 4 * c[0] - d[0]) * t2 + (3 * b[0] - a[0] - 3 * c[0] + d[0]) * t3),
-            0.5 * (2 * b[1] + (c[1] - a[1]) * t + (2 * a[1] - 5 * b[1] + 4 * c[1] - d[1]) * t2 + (3 * b[1] - a[1] - 3 * c[1] + d[1]) * t3),
-          ]);
-        }
-      }
-      return out;
-    }
-
-    function sampleGrad(x, y) {
-      const g = clamp(((y - 180) / 540) * 0.78 + (x / W) * 0.22);
+    function sampleVertGrad(y, topY, bottomY) {
+      const g = clamp((y - topY) / Math.max(1, bottomY - topY));
       const scaled = g * (STOPS.length - 1);
       const idx = Math.min(STOPS.length - 2, Math.floor(scaled));
       const f = scaled - idx;
       const c1 = STOPS[idx], c2 = STOPS[idx + 1];
-      return `rgb(${Math.round(c1[0] + (c2[0] - c1[0]) * f)},${Math.round(c1[1] + (c2[1] - c1[1]) * f)},${Math.round(c1[2] + (c2[2] - c1[2]) * f)})`;
+      return [
+        Math.round(c1[0] + (c2[0] - c1[0]) * f),
+        Math.round(c1[1] + (c2[1] - c1[1]) * f),
+        Math.round(c1[2] + (c2[2] - c1[2]) * f),
+      ];
     }
 
-    // Couple holding a rose silhouette (centred in 800x800)
-    const SHAPES = [
-      // Boy (left)
-      { pts: [[226,232],[257,224],[282,238],[286,262],[290,272],[299,284],[288,289],[290,297],[286,301],[288,310],[278,320],[262,322],[261,346],[228,346],[229,318],[213,298],[209,262]], fill: true },
-      { pts: [[208,286],[198,256],[205,228],[228,210],[246,214],[264,206],[276,218],[296,218],[290,229],[306,242],[286,244],[280,256],[254,252],[244,272],[230,276],[224,300]], fill: true },
-      { pts: [[224,338],[264,338],[294,356],[296,400],[288,455],[294,515],[257,524],[208,520],[180,505],[190,440],[194,370],[205,348]], fill: true },
-      { pts: [[210,500],[250,500],[247,595],[242,694],[214,694],[210,595],[204,540]], fill: true },
-      { pts: [[244,500],[288,505],[282,595],[281,694],[254,694],[253,595]], fill: true },
-      { pts: [[214,684],[242,684],[264,704],[280,712],[276,718],[214,718],[210,700]], fill: true },
-      { pts: [[254,684],[281,684],[306,702],[326,712],[320,718],[254,718],[250,700]], fill: true },
-      { pts: [[258,354],[288,360],[312,424],[366,420],[396,436],[404,448],[388,456],[362,446],[300,456],[278,430]], fill: true },
-      { line: [[258,390],[276,440],[302,452]], width: 2.5, cut: true },
-
-      // Girl (right)
-      { pts: [[528,265],[552,250],[582,260],[590,290],[586,320],[570,338],[562,350],[564,372],[538,372],[536,348],[518,344],[508,336],[511,328],[507,322],[511,317],[498,309],[509,296],[512,280]], fill: true },
-      { pts: [[512,284],[516,256],[542,236],[578,236],[604,258],[610,292],[608,322],[624,346],[640,356],[628,364],[646,388],[630,396],[636,414],[610,410],[590,390],[580,360],[572,326],[572,296],[558,282],[546,268],[530,276]], fill: true },
-      { pts: [[574,234],[596,222],[602,240],[586,248],[610,254],[598,264],[576,250]], fill: true },
-      { pts: [[536,362],[566,362],[582,380],[584,420],[572,466],[536,466],[532,432],[514,412],[520,386]], fill: true },
-      { pts: [[537,458],[572,458],[598,530],[628,600],[654,654],[610,670],[560,664],[512,672],[462,658],[490,610],[516,530]], fill: true },
-      { pts: [[544,370],[570,384],[552,440],[512,462],[476,462],[472,452],[505,446],[534,424]], fill: true },
-      { line: [[562,398],[548,438],[518,456]], width: 2.5, cut: true },
-      { line: [[524,658],[520,690],[514,714]], width: 13 },
-      { pts: [[512,702],[522,706],[516,718],[490,718],[492,712]], fill: true },
-      { line: [[562,658],[574,694],[616,680]], width: 13 },
-      { pts: [[608,678],[620,668],[640,654],[642,662],[628,678],[616,688]], fill: true },
-
-      // Rose held between them
-      { line: [[404,500],[400,462],[401,425]], width: 5 },
-      { pts: [[400,478],[376,470],[364,444],[388,452]], fill: true },
-      { pts: [[402,468],[422,462],[438,438],[412,446]], fill: true },
-      { pts: [[402,432],[382,422],[368,402],[382,404],[376,384],[394,390],[402,372],[415,388],[436,381],[428,402],[444,402],[428,422]], fill: true },
-      { line: [[394,392],[390,408],[402,418],[416,410],[416,398],[406,394],[399,401],[405,408]], width: 2.5, cut: true },
-    ];
-
+    // Offscreen canvases for 100% real couple.png silhouette mask + vertical pastel gradient
     const artCanvas = document.createElement('canvas');
     artCanvas.width = W;
     artCanvas.height = H;
     const actx = artCanvas.getContext('2d');
-
-    const traces = [];
-    for (const s of SHAPES) {
-      if (s.fill) {
-        const q = smoothClosed(s.pts, 10);
-        actx.beginPath();
-        actx.moveTo(q[0][0], q[0][1]);
-        for (let i = 1; i < q.length; i++) actx.lineTo(q[i][0], q[i][1]);
-        actx.closePath();
-        actx.fillStyle = '#fff';
-        actx.fill();
-
-        const closed = q.concat([q[0]]);
-        for (let i = 0; i < closed.length - 1; i += 48) {
-          const seg = closed.slice(i, i + 49);
-          if (seg.length > 2) {
-            traces.push({
-              pts: seg,
-              start: randRange(0.2, 6.6),
-              dur: randRange(1.6, 2.8),
-              color: sampleGrad(seg[0][0], seg[0][1]),
-            });
-          }
-        }
-      } else if (s.line) {
-        actx.save();
-        actx.globalCompositeOperation = s.cut ? 'destination-out' : 'source-over';
-        actx.strokeStyle = '#fff';
-        actx.lineWidth = s.width;
-        actx.lineCap = 'round';
-        actx.lineJoin = 'round';
-        actx.beginPath();
-        actx.moveTo(s.line[0][0], s.line[0][1]);
-        for (let i = 1; i < s.line.length; i++) actx.lineTo(s.line[i][0], s.line[i][1]);
-        actx.stroke();
-        actx.restore();
-      }
-    }
-
-    // Apply pastel gradient across silhouette
-    actx.save();
-    actx.globalCompositeOperation = 'source-in';
-    const dg = actx.createLinearGradient(0, 180, W * 0.25, 720);
-    dg.addColorStop(0.0, 'rgb(245,175,220)');
-    dg.addColorStop(0.33, 'rgb(220,180,245)');
-    dg.addColorStop(0.66, 'rgb(170,205,250)');
-    dg.addColorStop(1.0, 'rgb(250,210,200)');
-    actx.fillStyle = dg;
-    actx.fillRect(0, 0, W, H);
-    actx.restore();
 
     const sceneCanvas = document.createElement('canvas');
     sceneCanvas.width = W;
@@ -180,36 +85,106 @@
     fillCanvas.height = H;
     const fctx = fillCanvas.getContext('2d');
 
-    // ~45 gentle twinkling sparkles
-    const sparkles = Array.from({ length: 45 }, () => ({
-      x: randRange(24, W - 24),
-      y: randRange(24, GROUND_Y - 20),
+    let topY = 176;
+    let bottomY = 720;
+    let rosePos = { x: 400, y: 371 };
+    let traces = [];
+    let ready = false;
+
+    // Load exact OpenCV mask.png + contours.json derived from couple.png
+    async function initAssets() {
+      const [metaRes, maskImg] = await Promise.all([
+        fetch('contours.json').then((r) => r.json()),
+        new Promise((resolve, reject) => {
+          const im = new Image();
+          im.onload = () => resolve(im);
+          im.onerror = reject;
+          im.src = 'mask.png';
+        }),
+      ]);
+
+      topY = metaRes.topY;
+      bottomY = metaRes.bottomY;
+      rosePos = { x: W / 2, y: Math.round(topY + (bottomY - topY) * 0.36) };
+
+      // Build alpha mask from mask.png grayscale luminance (white = silhouette, black = transparent)
+      const temp = document.createElement('canvas');
+      temp.width = W;
+      temp.height = H;
+      const tctx = temp.getContext('2d');
+      tctx.drawImage(maskImg, 0, 0, W, H);
+      const id = tctx.getImageData(0, 0, W, H);
+      const data = id.data;
+      for (let i = 0; i < data.length; i += 4) {
+        const a = data[i]; // grayscale mask value
+        data[i] = 255;
+        data[i + 1] = 255;
+        data[i + 2] = 255;
+        data[i + 3] = a;
+      }
+      tctx.putImageData(id, 0, 0);
+
+      // Fill exact vertical pastel gradient inside the mask
+      actx.clearRect(0, 0, W, H);
+      actx.drawImage(temp, 0, 0);
+      actx.save();
+      actx.globalCompositeOperation = 'source-in';
+      const vg = actx.createLinearGradient(0, topY, 0, bottomY);
+      vg.addColorStop(0.0, 'rgb(245,175,220)');
+      vg.addColorStop(0.33, 'rgb(220,180,245)');
+      vg.addColorStop(0.66, 'rgb(170,205,250)');
+      vg.addColorStop(1.0, 'rgb(250,210,200)');
+      actx.fillStyle = vg;
+      actx.fillRect(0, 0, W, H);
+      actx.restore();
+
+      // Build staggered glowing contour trace segments matching Python OpenCV contours
+      traces = [];
+      for (const contour of metaRes.contours) {
+        if (!contour || contour.length < 4) continue;
+        const closed = contour.concat([contour[0]]);
+        for (let i = 0; i < closed.length - 1; i += 52) {
+          const seg = closed.slice(i, i + 53);
+          if (seg.length < 2) continue;
+          const colArr = sampleVertGrad(seg[0][1], topY, bottomY);
+          traces.push({
+            pts: seg,
+            start: randRange(0.2, 6.6),
+            dur: randRange(1.5, 2.7),
+            colArr,
+            color: `rgb(${colArr[0]},${colArr[1]},${colArr[2]})`,
+          });
+        }
+      }
+
+      ready = true;
+    }
+
+    initAssets().catch((err) => console.error('Failed to load couple reveal assets:', err));
+
+    // ~45 gentle twinkling stars
+    const stars = Array.from({ length: 45 }, () => ({
+      x: randRange(20, W - 20),
+      y: randRange(20, GROUND_Y - 24),
       ph: randRange(0, Math.PI * 2),
       spd: randRange(1.2, 2.6),
     }));
 
-    // Word-by-word quote layout
+    // Word-by-word centered serif italic quote layout
     const quoteWords = [];
     function layoutQuote() {
       quoteWords.length = 0;
-      const lineStyles = [
-        { size: 42, y: 66, col: 'rgb(245,175,220)' },
-        { size: 32, y: 112, col: 'rgb(170,205,250)' },
-        { size: 26, y: 150, col: 'rgb(220,180,245)' },
-      ];
       let idx = 0;
-      QUOTE.forEach((line, row) => {
-        const st = lineStyles[row] || lineStyles[2];
-        sctx.font = `italic 500 ${st.size}px "Cormorant Garamond", Georgia, "Times New Roman", serif`;
-        const parts = line.split(' ');
-        const fullW = sctx.measureText(line).width;
+      for (const line of QUOTE_LINES) {
+        sctx.font = `italic 500 ${line.size}px "Cormorant Garamond", Georgia, "Times New Roman", serif`;
+        const fullW = sctx.measureText(line.text).width;
         let x = (W - fullW) / 2;
-        parts.forEach((w) => {
-          quoteWords.push({ text: w, x, y: st.y, color: st.col, size: st.size, start: 14.6 + idx * 0.34 });
+        for (const w of line.text.split(' ')) {
+          quoteWords.push({ text: w, x, y: line.y, color: line.col, size: line.size, start: 14.6 + idx * 0.34 });
           x += sctx.measureText(w + ' ').width;
           idx++;
-        });
-      });
+        }
+      }
     }
     layoutQuote();
     if (document.fonts && document.fonts.ready) {
@@ -250,7 +225,7 @@
       if (!isVisible) { last = now; return; }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (!paused) t = (t + dt) % DURATION;
+      if (ready && !paused) t = (t + dt) % DURATION;
 
       ctx.fillStyle = BG;
       ctx.fillRect(0, 0, vw, vh);
@@ -258,122 +233,131 @@
       sctx.fillStyle = BG;
       sctx.fillRect(0, 0, W, H);
 
-      // 1. Subtle soft glow flash (0.0s -> 1.6s)
+      // 1. Soft glow flash (0–1.6s)
       if (t <= 1.6) {
         const fp = Math.sin(easeSine(t / 1.6) * Math.PI);
-        const fg = sctx.createRadialGradient(W / 2, H / 2 - 20, 10, W / 2, H / 2 - 20, 320);
-        fg.addColorStop(0, `rgba(235,195,250,${(0.26 * fp).toFixed(3)})`);
-        fg.addColorStop(1, 'rgba(235,195,250,0)');
+        sctx.save();
+        sctx.globalCompositeOperation = 'lighter';
+        const fg = sctx.createRadialGradient(W / 2, H / 2 - 20, 0, W / 2, H / 2 - 20, 320);
+        fg.addColorStop(0, `rgba(230,190,250,${(0.32 * fp).toFixed(3)})`);
+        fg.addColorStop(1, 'rgba(230,190,250,0)');
         sctx.fillStyle = fg;
         sctx.fillRect(0, 0, W, H);
+        sctx.restore();
       }
 
-      // Gentle twinkling sparkles
-      for (const sp of sparkles) {
+      // ~45 gentle twinkling stars
+      for (const sp of stars) {
         const tw = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(t * sp.spd + sp.ph), 2);
         const v = Math.round(205 * tw);
-        sctx.fillStyle = `rgb(${v},${Math.round(v * 0.94)},${Math.min(255, Math.round(v * 1.12))})`;
+        sctx.fillStyle = `rgb(${v},${Math.round(v * 0.94)},${Math.min(255, Math.round(v * 1.1))})`;
         sctx.beginPath();
         sctx.arc(sp.x, sp.y, tw < 0.7 ? 1.1 : 1.9, 0, Math.PI * 2);
         sctx.fill();
       }
 
-      // 2. Animated contour/edge tracing (0.2s -> 9.0s)
-      const lineAlpha = 1 - easeInOut((t - 11.0) / 2.2);
-      if (lineAlpha > 0.005 && t >= 0.2) {
-        sctx.save();
-        sctx.lineWidth = 2;
-        sctx.lineCap = 'round';
-        sctx.lineJoin = 'round';
-        for (const seg of traces) {
-          const p = easeOut((t - seg.start) / seg.dur);
-          if (p <= 0) continue;
-          const n = Math.max(2, Math.floor(seg.pts.length * p));
-          sctx.globalAlpha = lineAlpha;
-          sctx.strokeStyle = seg.color;
-          sctx.beginPath();
-          sctx.moveTo(seg.pts[0][0], seg.pts[0][1]);
-          for (let i = 1; i < n; i++) sctx.lineTo(seg.pts[i][0], seg.pts[i][1]);
-          sctx.stroke();
-
-          if (p < 0.99) {
-            const hp = seg.pts[n - 1];
-            const hg = sctx.createRadialGradient(hp[0], hp[1], 0, hp[0], hp[1], 9);
-            hg.addColorStop(0, 'rgba(255,232,255,0.9)');
-            hg.addColorStop(1, 'rgba(255,232,255,0)');
-            sctx.fillStyle = hg;
-            sctx.beginPath();
-            sctx.arc(hp[0], hp[1], 9, 0, Math.PI * 2);
-            sctx.fill();
-          }
-        }
-        sctx.restore();
-      }
-
-      // 3. Smooth bottom-to-top pastel gradient fill (7.0s -> 13.0s)
-      if (t >= 7.0) {
-        const fp = easeInOut((t - 7.0) / 6.0);
-        const top = GROUND_Y - fp * (GROUND_Y - 170);
-        fctx.clearRect(0, 0, W, H);
-        fctx.drawImage(artCanvas, 0, 0);
-
-        fctx.save();
-        fctx.globalCompositeOperation = 'destination-in';
-        const mg = fctx.createLinearGradient(0, top, 0, top + 48);
-        mg.addColorStop(0, fp >= 1 ? 'rgba(0,0,0,1)' : 'rgba(0,0,0,0)');
-        mg.addColorStop(1, 'rgba(0,0,0,1)');
-        fctx.fillStyle = mg;
-        fctx.fillRect(0, 0, W, H);
-        fctx.restore();
-
-        // 4. Diagonal light shimmer sweep (13.4s -> 16.0s)
-        if (t >= 13.4 && t <= 16.0) {
-          const sp = (t - 13.4) / 2.6;
-          const sx = sp * 1500 - 200;
-          fctx.save();
-          fctx.globalCompositeOperation = 'source-atop';
-          const sg = fctx.createLinearGradient(sx - 95, 0, sx + 95, 160);
-          sg.addColorStop(0, 'rgba(255,255,255,0)');
-          sg.addColorStop(0.5, 'rgba(255,255,255,0.72)');
-          sg.addColorStop(1, 'rgba(255,255,255,0)');
-          fctx.fillStyle = sg;
-          fctx.fillRect(0, 0, W, H);
-          fctx.restore();
-        }
-
-        sctx.drawImage(fillCanvas, 0, 0);
-
-        // Subtle glowing ground line
-        const gl = easeOut(fp);
-        sctx.save();
-        sctx.strokeStyle = `rgba(215,175,235,${(0.68 * gl).toFixed(3)})`;
-        sctx.shadowColor = 'rgba(220,180,245,0.75)';
-        sctx.shadowBlur = 10;
-        sctx.lineWidth = 2;
-        sctx.beginPath();
-        sctx.moveTo(110, GROUND_Y);
-        sctx.lineTo(W - 110, GROUND_Y);
-        sctx.stroke();
-        sctx.restore();
-
-        // Soft heartbeat glow on the rose
-        const beat = Math.pow(Math.max(0, Math.sin(t * 4.5)), 4);
-        const rg = easeOut((t - 8.5) / 2.0);
-        if (rg > 0.01) {
+      if (ready) {
+        // 2. Animated contour tracing (0.2–9s) from REAL couple.png contours
+        const lineAlpha = 1 - easeInOut((t - 11.0) / 2.2);
+        if (lineAlpha > 0.005 && t >= 0.2) {
           sctx.save();
-          sctx.globalCompositeOperation = 'lighter';
-          const g = sctx.createRadialGradient(404, 404, 0, 404, 404, 72);
-          g.addColorStop(0, `rgba(255,92,148,${(rg * (0.48 + 0.36 * beat)).toFixed(3)})`);
-          g.addColorStop(1, 'rgba(255,92,148,0)');
-          sctx.fillStyle = g;
-          sctx.beginPath();
-          sctx.arc(404, 404, 72, 0, Math.PI * 2);
-          sctx.fill();
+          sctx.lineWidth = 2;
+          sctx.lineCap = 'round';
+          sctx.lineJoin = 'round';
+          for (const seg of traces) {
+            const p = easeOut((t - seg.start) / seg.dur);
+            if (p <= 0) continue;
+            const n = Math.max(2, Math.floor(seg.pts.length * p));
+            sctx.globalAlpha = lineAlpha;
+            sctx.strokeStyle = seg.color;
+            sctx.beginPath();
+            sctx.moveTo(seg.pts[0][0], seg.pts[0][1]);
+            for (let i = 1; i < n; i++) sctx.lineTo(seg.pts[i][0], seg.pts[i][1]);
+            sctx.stroke();
+
+            if (p < 0.99) {
+              const hp = seg.pts[n - 1];
+              sctx.save();
+              sctx.globalCompositeOperation = 'lighter';
+              const hg = sctx.createRadialGradient(hp[0], hp[1], 0, hp[0], hp[1], 10);
+              hg.addColorStop(0, `rgba(255,235,255,${(0.9 * lineAlpha).toFixed(3)})`);
+              hg.addColorStop(1, 'rgba(255,235,255,0)');
+              sctx.fillStyle = hg;
+              sctx.beginPath();
+              sctx.arc(hp[0], hp[1], 10, 0, Math.PI * 2);
+              sctx.fill();
+              sctx.restore();
+            }
+          }
           sctx.restore();
         }
+
+        // 3. Bottom-to-top vertical pastel gradient fill (7–13s)
+        if (t >= 7.0) {
+          const fp = easeInOut((t - 7.0) / 6.0);
+          const fillTop = bottomY - fp * (bottomY - topY);
+          fctx.clearRect(0, 0, W, H);
+          fctx.drawImage(artCanvas, 0, 0);
+
+          fctx.save();
+          fctx.globalCompositeOperation = 'destination-in';
+          const mg = fctx.createLinearGradient(0, fillTop, 0, fillTop + 46);
+          mg.addColorStop(0, fp >= 1 ? 'rgba(0,0,0,1)' : 'rgba(0,0,0,0)');
+          mg.addColorStop(1, 'rgba(0,0,0,1)');
+          fctx.fillStyle = mg;
+          fctx.fillRect(0, 0, W, H);
+          fctx.restore();
+
+          // 4. Diagonal shimmer sweep (13.4–16s)
+          if (t >= 13.4 && t <= 16.0) {
+            const sp = (t - 13.4) / 2.6;
+            const sx = sp * 1500 - 200;
+            fctx.save();
+            fctx.globalCompositeOperation = 'source-atop';
+            const sg = fctx.createLinearGradient(sx - 95, 0, sx + 95, 160);
+            sg.addColorStop(0, 'rgba(255,255,255,0)');
+            sg.addColorStop(0.5, 'rgba(255,255,255,0.72)');
+            sg.addColorStop(1, 'rgba(255,255,255,0)');
+            fctx.fillStyle = sg;
+            fctx.fillRect(0, 0, W, H);
+            fctx.restore();
+          }
+
+          sctx.drawImage(fillCanvas, 0, 0);
+
+          // Subtle glowing ground line
+          const gl = easeOut(fp);
+          sctx.save();
+          sctx.strokeStyle = `rgba(195,155,218,${(0.75 * gl).toFixed(3)})`;
+          sctx.shadowColor = 'rgba(220,180,245,0.7)';
+          sctx.shadowBlur = 10;
+          sctx.lineWidth = 2;
+          sctx.beginPath();
+          sctx.moveTo(110, GROUND_Y);
+          sctx.lineTo(W - 110, GROUND_Y);
+          sctx.stroke();
+          sctx.restore();
+
+          // Soft heartbeat glow on the rose area
+          const beat = Math.sin(t * 4.6);
+          const pulse = 0.55 + 0.45 * Math.pow(Math.max(0, beat), 4);
+          const rg = easeOut((t - 8.5) / 2.0) * pulse;
+          if (rg > 0.01) {
+            sctx.save();
+            sctx.globalCompositeOperation = 'lighter';
+            const g = sctx.createRadialGradient(rosePos.x, rosePos.y, 0, rosePos.x, rosePos.y, 78);
+            g.addColorStop(0, `rgba(255,88,145,${(0.62 * rg).toFixed(3)})`);
+            g.addColorStop(1, 'rgba(255,88,145,0)');
+            sctx.fillStyle = g;
+            sctx.beginPath();
+            sctx.arc(rosePos.x, rosePos.y, 78, 0, Math.PI * 2);
+            sctx.fill();
+            sctx.restore();
+          }
+        }
       }
 
-      // 5. Word-by-word serif/italic quote (14.6s+)
+      // 5. Word-by-word centered serif italic quote (14.6s+)
       if (t >= 14.6) {
         sctx.save();
         for (const w of quoteWords) {
@@ -388,7 +372,7 @@
         sctx.restore();
       }
 
-      // 7. Gentle fade-out (22.0s -> 24.0s)
+      // 6. Gentle fade-out (22–24s)
       if (t >= 22.0) {
         sctx.save();
         sctx.globalAlpha = easeInOut((t - 22.0) / 2.0);
