@@ -38,43 +38,53 @@ export function App() {
   const journeyRef = useRef<HTMLDivElement | null>(null);
   const scrollBarRef = useRef<HTMLDivElement | null>(null);
   const bgAudioRef = useRef<HTMLAudioElement | null>(null);
+  const fadeAudioToRef = useRef<((target: number, durationMs?: number) => void) | null>(null);
 
-  // Silent, zero-UI pleasant background music that loops continuously from site open
+  // Silent, zero-UI pleasant background music: soft while typing password, swells up after unlock
   useEffect(() => {
     const audio = bgAudioRef.current;
     if (!audio) return;
 
-    const TARGET_VOLUME = 0.34;
+    const LOGIN_VOLUME = 0.14;
     let fadeTimer = 0;
     let started = false;
 
-    const fadeInVolume = () => {
+    const fadeTo = (target: number, durationMs = 1400) => {
       window.clearInterval(fadeTimer);
-      audio.volume = 0;
-      const step = 0.02;
+      const startVol = audio.volume;
+      const steps = Math.max(1, Math.round(durationMs / 60));
+      let count = 0;
       fadeTimer = window.setInterval(() => {
-        if (!audio || audio.paused) {
+        if (!audio) {
           window.clearInterval(fadeTimer);
           return;
         }
-        const next = Math.min(TARGET_VOLUME, audio.volume + step);
-        audio.volume = next;
-        if (next >= TARGET_VOLUME) {
+        count++;
+        const ratio = Math.min(1, count / steps);
+        audio.volume = Math.max(0, Math.min(1, startVol + (target - startVol) * ratio));
+        if (ratio >= 1) {
           window.clearInterval(fadeTimer);
         }
-      }, 120);
+      }, 60);
     };
+
+    fadeAudioToRef.current = fadeTo;
 
     const tryStart = () => {
       if (started && !audio.paused) return;
       audio.loop = true;
+      const isAlreadyPastLogin =
+        rootRef.current?.getAttribute('data-story-chapter') !== 'login';
+      const initialTarget = isAlreadyPastLogin ? 0.68 : LOGIN_VOLUME;
+
       const promise = audio.play();
       if (promise && typeof promise.then === 'function') {
         promise
           .then(() => {
             if (!started) {
               started = true;
-              fadeInVolume();
+              audio.volume = 0;
+              fadeTo(initialTarget, 1200);
             }
             cleanupGestureListeners();
           })
@@ -83,7 +93,8 @@ export function App() {
           });
       } else {
         started = true;
-        fadeInVolume();
+        audio.volume = 0;
+        fadeTo(initialTarget, 1200);
         cleanupGestureListeners();
       }
     };
@@ -95,7 +106,7 @@ export function App() {
       window.removeEventListener('click', tryStart, true);
     };
 
-    // Attempt immediate pleasant playback on open
+    // Attempt immediate soft playback on open
     tryStart();
 
     // Fallback for strict autoplay policies (starts seamlessly on first interaction)
@@ -106,6 +117,7 @@ export function App() {
 
     return () => {
       window.clearInterval(fadeTimer);
+      fadeAudioToRef.current = null;
       cleanupGestureListeners();
     };
   }, []);
@@ -165,6 +177,15 @@ export function App() {
   }, [isUnlocked]);
 
   const handleAuthSuccess = () => {
+    const audio = bgAudioRef.current;
+    if (audio) {
+      audio.loop = true;
+      if (audio.paused) {
+        audio.volume = 0.14;
+        audio.play().catch(() => {});
+      }
+      fadeAudioToRef.current?.(0.68, 1500);
+    }
     setShowBouquetIntro(true);
   };
 
