@@ -45,7 +45,7 @@ export function App() {
     const audio = bgAudioRef.current;
     if (!audio) return;
 
-    const LOGIN_VOLUME = 0.14;
+    const LOGIN_VOLUME = 0.06;
     let fadeTimer = 0;
     let started = false;
 
@@ -84,7 +84,7 @@ export function App() {
             if (!started) {
               started = true;
               audio.volume = 0;
-              fadeTo(initialTarget, 1200);
+              fadeTo(initialTarget, 2400);
             }
             cleanupGestureListeners();
           })
@@ -94,7 +94,7 @@ export function App() {
       } else {
         started = true;
         audio.volume = 0;
-        fadeTo(initialTarget, 1200);
+        fadeTo(initialTarget, 2400);
         cleanupGestureListeners();
       }
     };
@@ -181,10 +181,10 @@ export function App() {
     if (audio) {
       audio.loop = true;
       if (audio.paused) {
-        audio.volume = 0.14;
+        audio.volume = 0.06;
         audio.play().catch(() => {});
       }
-      fadeAudioToRef.current?.(0.68, 1500);
+      fadeAudioToRef.current?.(0.68, 2200);
     }
     setShowBouquetIntro(true);
   };
