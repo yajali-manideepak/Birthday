@@ -328,8 +328,7 @@ export const CinematicIntroTransition: React.FC<CinematicIntroTransitionProps> =
 
   return (
     <div
-      onClick={triggerPortalExit}
-      className="fixed inset-0 z-[60] overflow-hidden cursor-pointer select-none"
+      className="fixed inset-0 z-[60] overflow-hidden select-none"
     >
       {/* Seamless Full-Screen Velvet Backdrop Veil (No Split Curtains, No Matte Lines) */}
       <div
