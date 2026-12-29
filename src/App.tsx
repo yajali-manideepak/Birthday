@@ -5,10 +5,12 @@ import { CinematicIntroTransition } from './components/CinematicIntroTransition'
 import { CalendarScene } from './components/CalendarScene';
 import { BirthdayCakeScene } from './components/BirthdayCakeScene';
 import { BouquetScene } from './components/BouquetScene';
+import { PortraitScene } from './components/PortraitScene';
 import { MemoriesScene } from './components/MemoriesScene';
 import { TheFeelingScene } from './components/TheFeelingScene';
 import { LetterScene } from './components/LetterScene';
 import { FutureWishesScene } from './components/FutureWishesScene';
+import { BirthdayRevealScene } from './components/BirthdayRevealScene';
 import { FinalScene } from './components/FinalScene';
 import { LightboxModal } from './components/LightboxModal';
 import { CustomCursor } from './components/CustomCursor';
@@ -20,8 +22,10 @@ const STORY_CHAPTERS = [
   { id: 'birthday-cake-section', label: 'The celebration' },
   { id: 'memories-section', label: 'Our memories' },
   { id: 'feeling-section', label: 'A little feeling' },
+  { id: 'portrait-section', label: 'A portrait of you' },
   { id: 'letter-section', label: 'A letter for you' },
   { id: 'future-section', label: 'Your next chapter' },
+  { id: 'birthday-reveal-section', label: 'A birthday reveal' },
   { id: 'final-section', label: 'The finale' },
 ];
 
@@ -173,7 +177,12 @@ export function App() {
               <TheFeelingScene />
             </ScrollReveal>
 
-            {/* Scene 10: Personal Message */}
+            {/* Interactive Dot-Matrix Portrait (right before the envelope letter) */}
+            <ScrollReveal direction="up" delay={100}>
+              <PortraitScene />
+            </ScrollReveal>
+
+            {/* Scene 10: Personal Message (Envelope) */}
             <ScrollReveal direction="up" delay={110}>
               <LetterScene />
             </ScrollReveal>
@@ -181,6 +190,11 @@ export function App() {
             {/* Scene 11: Wishes For Her Future */}
             <ScrollReveal direction="left" delay={90}>
               <FutureWishesScene />
+            </ScrollReveal>
+
+            {/* Romantic Animated Birthday Reveal (right before Finale / Recap) */}
+            <ScrollReveal direction="up" delay={100}>
+              <BirthdayRevealScene />
             </ScrollReveal>
 
             {/* Scene 12 & Finale: Final Tribute & Replay */}

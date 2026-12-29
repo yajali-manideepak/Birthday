@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#000000" />
+  <title>Stella — Dot Matrix Portrait</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000000;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    #portrait-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #000000;
+      cursor: crosshair;
+    }
+
+    /* Fallback Choose Photo UI (only shown if photo.jpg fails to load) */
+    #fallback {
+      position: fixed;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      background: #000000;
+      color: #f4f4f5;
+      z-index: 10;
+      text-align: center;
+      padding: 24px;
+    }
+
+    #fallback.show {
+      display: flex;
+    }
+
+    #fallback p {
+      font-size: 15px;
+      color: rgba(255, 255, 255, 0.72);
+      max-width: 320px;
+      line-height: 1.5;
+    }
+
+    #choose-btn {
+      padding: 12px 26px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 215, 130, 0.55);
+      background: rgba(255, 215, 130, 0.12);
+      color: #ffe8ad;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: background 0.25s ease, transform 0.2s ease;
+    }
+
+    #choose-btn:hover {
+      background: rgba(255, 215, 130, 0.24);
+      transform: translateY(-1px);
+    }
+
+    #file-input {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="portrait-canvas"></canvas>
+
+  <div id="fallback" role="alert">
+    <p>Could not load <strong>photo.jpg</strong>. Choose a photo to build the dot-matrix portrait.</p>
+    <button id="choose-btn" type="button">Choose photo</button>
+    <input id="file-input" type="file" accept="image/*" />
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('portrait-canvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const fallbackEl = document.getElementById('fallback');
+      const chooseBtn = document.getElementById('choose-btn');
+      const fileInput = document.getElementById('file-input');
+
+      const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 700;
+      const TARGET_DOTS = isMobile ? 22000 : 36000;
+      const GATHER_DURATION = 1900; // ~2 seconds wake-up
+      const REPULSE_RADIUS = 88;
+      const REPULSE_STRENGTH = 19;
+      const MAX_PARALLAX = 20;
+
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+      let sourceImg = null;
+      let cropRect = null; // { sx, sy, sw, sh } after trimming black letterbox bars
+
+      // Typed arrays for 60fps zero-GC rendering of ~16,000 dots
+      let dotCount = 0;
+      let baseX = null;
+      let baseY = null;
+      let startX = null;
+      let startY = null;
+      let offX = null; // repulsion spring offset
+      let offY = null;
+      let velX = null;
+      let velY = null;
+      let radii = null;
+      let lum = null;
+      let colors = null;
+
+      let gatherStartTime = 0;
+      let gatherDone = false;
+
+      // Smooth cursor/touch state
+      let pointerActive = false;
+      let pointerX = -9999;
+      let pointerY = -9999;
+      let targetNormX = 0;
+      let targetNormY = 0;
+      let smoothNormX = 0;
+      let smoothNormY = 0;
+
+      // Detect and trim pure-black vertical letterbox bars from a loaded image
+      function computeContentCrop(img) {
+        const probeW = Math.min(320, img.naturalWidth || img.width);
+        const probeH = Math.min(320, img.naturalHeight || img.height);
+        const off = document.createElement('canvas');
+        off.width = probeW;
+        off.height = probeH;
+        const octx = off.getContext('2d');
+        octx.drawImage(img, 0, 0, probeW, probeH);
+        const data = octx.getImageData(0, 0, probeW, probeH).data;
+
+        const isColBlack = (x) => {
+          let sum = 0;
+          for (let y = 0; y < probeH; y += 2) {
+            const idx = (y * probeW + x) * 4;
+            sum += data[idx] + data[idx + 1] + data[idx + 2];
+          }
+          const avg = sum / ((probeH / 2) * 3);
+          return avg < 8;
+        };
+
+        let left = 0;
+        let right = probeW - 1;
+        while (left < probeW * 0.25 && isColBlack(left)) left++;
+        while (right > probeW * 0.75 && isColBlack(right)) right--;
+
+        const sx = (left / probeW) * img.naturalWidth;
+        const sw = ((right - left + 1) / probeW) * img.naturalWidth;
+        return {
+          sx: Math.round(sx),
+          sy: 0,
+          sw: Math.max(1, Math.round(sw)),
+          sh: img.naturalHeight,
+        };
+      }
+
+      function buildDotGrid(img, restartGather) {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.round(W * DPR);
+        canvas.height = Math.round(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+        if (!cropRect) {
+          cropRect = computeContentCrop(img);
+        }
+
+        // Compute grid dimensions (~16,000 dots matching viewport aspect)
+        const aspect = W / Math.max(1, H);
+        const cols = Math.max(40, Math.round(Math.sqrt(TARGET_DOTS * aspect)));
+        const rows = Math.max(40, Math.round(TARGET_DOTS / cols));
+        const cellW = W / cols;
+        const cellH = H / rows;
+        const baseStep = Math.min(cellW, cellH);
+
+        // Sample image scaled like CSS "cover" onto an offscreen canvas of size (cols x rows)
+        const sampleCanvas = document.createElement('canvas');
+        sampleCanvas.width = cols;
+        sampleCanvas.height = rows;
+        const sctx = sampleCanvas.getContext('2d');
+
+        const srcAspect = cropRect.sw / cropRect.sh;
+        const dstAspect = cols / rows;
+
+        let drawX = 0;
+        let drawY = 0;
+        let drawW = cols;
+        let drawH = rows;
+
+        if (srcAspect > dstAspect) {
+          // Source is wider -> fit height, crop left/right cleanly (biased slightly toward face center)
+          drawH = rows;
+          drawW = rows * srcAspect;
+          drawX = (cols - drawW) * 0.52;
+        } else {
+          // Source is taller -> fit width, crop top/bottom cleanly
+          drawW = cols;
+          drawH = cols / srcAspect;
+          drawY = (rows - drawH) * 0.35;
+        }
+
+        sctx.fillStyle = '#000000';
+        sctx.fillRect(0, 0, cols, rows);
+        // Subtle clarity boost for facial features on pure black background
+        sctx.filter = 'contrast(1.12) brightness(1.06) saturate(1.08)';
+        sctx.drawImage(img, cropRect.sx, cropRect.sy, cropRect.sw, cropRect.sh, drawX, drawY, drawW, drawH);
+        sctx.filter = 'none';
+
+        const pixels = sctx.getImageData(0, 0, cols, rows).data;
+        const count = cols * rows;
+
+        dotCount = count;
+        baseX = new Float32Array(count);
+        baseY = new Float32Array(count);
+        startX = new Float32Array(count);
+        startY = new Float32Array(count);
+        offX = new Float32Array(count);
+        offY = new Float32Array(count);
+        velX = new Float32Array(count);
+        velY = new Float32Array(count);
+        radii = new Float32Array(count);
+        lum = new Float32Array(count);
+        colors = new Array(count);
+
+        // Fuller round dot radii so eyes, lips, and contours read super crisp
+        const minR = Math.max(0.75, baseStep * 0.28);
+        const maxR = Math.max(1.55, baseStep * 0.56);
+
+        let k = 0;
+        for (let row = 0; row < rows; row++) {
+          const py = (row + 0.5) * cellH;
+          for (let col = 0; col < cols; col++) {
+            const px = (col + 0.5) * cellW;
+            const i = k * 4;
+            const r = pixels[i];
+            const g = pixels[i + 1];
+            const b = pixels[i + 2];
+
+            // Perceived luminance (0..1)
+            const brightness = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+
+            baseX[k] = px;
+            baseY[k] = py;
+            startX[k] = Math.random() * W;
+            startY[k] = Math.random() * H;
+            offX[k] = 0;
+            offY[k] = 0;
+            velX[k] = 0;
+            velY[k] = 0;
+
+            lum[k] = brightness;
+            radii[k] = minR + Math.pow(brightness, 0.58) * (maxR - minR);
+            colors[k] = `rgb(${r},${g},${b})`;
+            k++;
+          }
+        }
+
+        if (restartGather) {
+          gatherStartTime = performance.now();
+          gatherDone = false;
+        }
+      }
+
+      function easeOutCubic(t) {
+        const inv = 1 - t;
+        return 1 - inv * inv * inv;
+      }
+
+      function render(now) {
+        requestAnimationFrame(render);
+
+        // Pure black background
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, W, H);
+
+        if (dotCount === 0) return;
+
+        // Smooth pointer parallax easing
+        smoothNormX += (targetNormX - smoothNormX) * 0.085;
+        smoothNormY += (targetNormY - smoothNormY) * 0.085;
+
+        let gatherT = 1;
+        if (!gatherDone) {
+          const raw = Math.min(1, Math.max(0, (now - gatherStartTime) / GATHER_DURATION));
+          gatherT = easeOutCubic(raw);
+          if (raw >= 1) gatherDone = true;
+        }
+
+        const repRadSq = REPULSE_RADIUS * REPULSE_RADIUS;
+        const TWO_PI = Math.PI * 2;
+        const pxShift = smoothNormX * MAX_PARALLAX;
+        const pyShift = smoothNormY * MAX_PARALLAX;
+
+        for (let i = 0; i < dotCount; i++) {
+          const b = lum[i];
+          if (b < 0.025) continue;
+
+          // Base position (wake-up gather from random -> portrait)
+          let x = gatherDone ? baseX[i] : startX[i] + (baseX[i] - startX[i]) * gatherT;
+          let y = gatherDone ? baseY[i] : startY[i] + (baseY[i] - startY[i]) * gatherT;
+
+          // 3D parallax: bright dots move noticeably more than dark dots
+          const depth = (0.18 + b * 0.92) * gatherT;
+          x += pxShift * depth;
+          y += pyShift * depth;
+
+          // Gentle cursor/touch repulsion & smooth spring return
+          let ox = offX[i];
+          let oy = offY[i];
+          let vx = velX[i];
+          let vy = velY[i];
+
+          if (pointerActive && gatherT > 0.45) {
+            const dx = (x + ox) - pointerX;
+            const dy = (y + oy) - pointerY;
+            const distSq = dx * dx + dy * dy;
+            if (distSq < repRadSq && distSq > 0.01) {
+              const dist = Math.sqrt(distSq);
+              const force = (1 - dist / REPULSE_RADIUS) * REPULSE_STRENGTH;
+              const nx = dx / dist;
+              const ny = dy / dist;
+              vx += nx * force * 0.14;
+              vy += ny * force * 0.14;
+            }
+          }
+
+          // Spring return + damping
+          vx = (vx - ox * 0.09) * 0.78;
+          vy = (vy - oy * 0.09) * 0.78;
+          ox += vx;
+          oy += vy;
+
+          offX[i] = ox;
+          offY[i] = oy;
+          velX[i] = vx;
+          velY[i] = vy;
+
+          ctx.fillStyle = colors[i];
+          ctx.beginPath();
+          ctx.arc(x + ox, y + oy, radii[i], 0, TWO_PI);
+          ctx.fill();
+        }
+      }
+
+      // Pointer & Touch events
+      function updatePointer(clientX, clientY) {
+        pointerActive = true;
+        pointerX = clientX;
+        pointerY = clientY;
+        targetNormX = (clientX / Math.max(1, W)) * 2 - 1;
+        targetNormY = (clientY / Math.max(1, H)) * 2 - 1;
+      }
+
+      function clearPointer() {
+        pointerActive = false;
+        pointerX = -9999;
+        pointerY = -9999;
+        targetNormX = 0;
+        targetNormY = 0;
+      }
+
+      canvas.addEventListener('pointermove', (e) => {
+        updatePointer(e.clientX, e.clientY);
+      }, { passive: true });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        updatePointer(e.clientX, e.clientY);
+      }, { passive: true });
+
+      canvas.addEventListener('pointerleave', clearPointer);
+      canvas.addEventListener('pointerup', (e) => {
+        if (e.pointerType === 'touch') clearPointer();
+      });
+      canvas.addEventListener('pointercancel', clearPointer);
+
+      // Double-click toggles browser fullscreen
+      canvas.addEventListener('dblclick', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      });
+
+      // Debounced resize rebuild
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          if (sourceImg) buildDotGrid(sourceImg, false);
+        }, 140);
+      });
+
+      // Fallback photo picker if photo.jpg cannot be loaded
+      function loadImageFromSrc(src) {
+        const img = new Image();
+        img.onload = () => {
+          fallbackEl.classList.remove('show');
+          sourceImg = img;
+          cropRect = null;
+          buildDotGrid(img, true);
+        };
+        img.onerror = () => {
+          fallbackEl.classList.add('show');
+        };
+        img.src = src;
+      }
+
+      chooseBtn.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        loadImageFromSrc(url);
+      });
+
+      // Allow parent section to replay the wake-up gather animation when scrolled into view
+      window.addEventListener('message', (e) => {
+        if (e.data && e.data.type === 'stella-portrait-replay' && sourceImg) {
+          gatherStartTime = performance.now();
+          gatherDone = false;
+        }
+      });
+
+      // Start render loop and load photo.jpg
+      requestAnimationFrame(render);
+      loadImageFromSrc('photo.jpg');
+    })();
+  </script>
+</body>
+</html>
