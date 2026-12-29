@@ -30,9 +30,9 @@ const photoMemories=[
     copy:'Timeless black & white memories. Shy, poised, and unforgettable.\n\nThose endless calls and late chats where I never noticed how quickly time was passing whenever I was talking to you. Time losing all its meaning in your presence.'
   },
   {
-    title:'Photo 03 · Night of Lights',
+    title:'Photo 03 · Golden Sunset',
     eyebrow:'STELLA’S PHOTO MEMORY 03',
-    copy:'Fairy lights, warm smiles, and golden moments that will linger forever.\n\nMeeting, chatting, and laughing about random things together — those simple moments were honestly some of the happiest of all.'
+    copy:'Wrapped in golden-hour light, calm skies, and effortless grace.\n\nA moment so warm and peaceful it feels like time stood still — just you, the sunset glow, and pure magic.'
   }
 ];
 function notify(text,duration=4200){clearTimeout(toastTimer);$('toast').textContent=text;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,duration);}

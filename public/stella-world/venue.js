@@ -107,7 +107,7 @@ function buildExploration(){
   const memoryPhotos=[
     {src:'/assets/photos/stella-hero.jpg',title:'Serenity on the Water',subtitle:'Radiant Smile & Pure Grace'},
     {src:'/assets/photos/stella-car-memory.jpg',title:'Cinematic Elegance',subtitle:'Timeless Black & White Memories'},
-    {src:'/assets/photos/memory-party.jpg',title:'Night of Lights',subtitle:'Golden Moments & Smiles'}
+    {src:'/assets/photos/stella-sunset.jpg',title:'Golden Sunset',subtitle:'Pure Magic in the Evening Light'}
   ];
   for(let i=0;i<3;i++){
     box(1.45,1.9,.08,gold,(i-1)*1.7,0,0,memory);
@@ -115,6 +115,11 @@ function buildExploration(){
     const photoMat=new THREE.MeshBasicMaterial({color:0xffffff});
     texLoader.load(memoryPhotos[i].src,tex=>{
       tex.colorSpace=THREE.SRGBColorSpace;
+      if(tex.image?.width&&tex.image?.height){
+        const pA=1.24/1.68,tA=tex.image.width/tex.image.height;
+        if(tA>pA){tex.repeat.set(pA/tA,1);tex.offset.set((1-pA/tA)/2,0);}
+        else{tex.repeat.set(1,tA/pA);tex.offset.set(0,(1-tA/pA)/2);}
+      }
       photoMat.map=tex;
       photoMat.needsUpdate=true;
     });
@@ -125,7 +130,7 @@ function buildExploration(){
   }
   textPlane('01 · SERENITY',1.2,.22,-8.65,1.05,2.3,{size:42,color:'#e5c6a3'}).rotation.y=Math.PI/2;
   textPlane('02 · ELEGANCE',1.2,.22,-8.65,1.05,0.6,{size:42,color:'#e5c6a3'}).rotation.y=Math.PI/2;
-  textPlane('03 · LIGHTS',1.2,.22,-8.65,1.05,-1.1,{size:42,color:'#e5c6a3'}).rotation.y=Math.PI/2;
+  textPlane('03 · SUNSET',1.2,.22,-8.65,1.05,-1.1,{size:42,color:'#e5c6a3'}).rotation.y=Math.PI/2;
   [[-4.45,-2.25],[-3.45,-1.75],[-2.35,-2.05]].forEach(([x,z],i)=>{box(.76,.58,.76,material(['#b77d8c','#dbb89a','#9d8e9c'][i],.55),x,.29,z);box(.8,.09,.8,gold,x,.62,z);box(.09,.60,.78,gold,x,.29,z);box(.78,.60,.09,gold,x,.29,z);const a=ring(.13,.022,gold,x-.11,.69,z);a.rotation.x=.3;const b=ring(.13,.022,gold,x+.11,.69,z);b.rotation.x=-.3;hotspots.push({id:['luxury','promise','future'][i],type:'gift',label:['Open Gift 01: Best Friend Charm Bracelet 🎀','Open Gift 02: Rose Velvet Nail Polish 💅','Open Gift 03: Intricate Mehendi Artistry 🌿'][i],position:new THREE.Vector3(x,.7,z),radius:1.85});});
   textPlane('A PROMISE KEPT FOR STELLA 🎁',3.2,.52,-3.35,1.55,-1.95,{size:54,italic:true});
   box(1.1,.85,.7,material('#63483e'),7,.46,5.3);box(1.16,.07,.76,gold,7,.93,5.3);cylinder(.27,.27,.025,material('#242027',.2),7,.99,5.3);ring(.1,.008,gold,7,1.01,5.3);tube([[7.45,1,5.5],[7.45,1.1,5.35],[7.16,1.1,5.35]],.016,gold);textPlane('THE LITTLE PLAYLIST',2.8,.5,7,2.1,4.9,{size:62,italic:true});hotspots.push({id:'music',type:'music',label:'Play a little music',position:new THREE.Vector3(7,1.2,5.3),radius:2.1});
