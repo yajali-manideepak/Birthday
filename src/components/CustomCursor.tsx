@@ -1555,19 +1555,15 @@ export const CustomCursor: React.FC = () => {
         </>
       )}
 
-      {/* Draggable + Free-Roaming 3D Mini Stella Companion */}
+      {/* Draggable + Free-Roaming 3D Mini Stella Companion (removed per request) */}
       <div
         ref={buddyRootRef}
         data-stella-buddy-root="true"
         onMouseDown={handleBuddyMouseDown}
         onDragStart={(e) => e.preventDefault()}
-        title="Drag me anywhere!"
-        className={`fixed top-0 left-0 pointer-events-auto will-change-transform flex flex-col items-center ${
-          isDraggingUI ? 'cursor-grabbing' : 'cursor-grab'
-        }`}
-        style={{
-          transform: `translate3d(${buddy.x}px, ${buddy.y}px, 0)`,
-        }}
+        className="hidden"
+        aria-hidden="true"
+        style={{ display: 'none' }}
       >
         {/* Expressive Live Speech Bubble Above Mini Stella (wrapped cleanly inside borders) */}
         {activeBubble && (
