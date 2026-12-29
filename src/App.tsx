@@ -37,6 +37,78 @@ export function App() {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const journeyRef = useRef<HTMLDivElement | null>(null);
   const scrollBarRef = useRef<HTMLDivElement | null>(null);
+  const bgAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  // Silent, zero-UI pleasant background music that loops continuously from site open
+  useEffect(() => {
+    const audio = bgAudioRef.current;
+    if (!audio) return;
+
+    const TARGET_VOLUME = 0.34;
+    let fadeTimer = 0;
+    let started = false;
+
+    const fadeInVolume = () => {
+      window.clearInterval(fadeTimer);
+      audio.volume = 0;
+      const step = 0.02;
+      fadeTimer = window.setInterval(() => {
+        if (!audio || audio.paused) {
+          window.clearInterval(fadeTimer);
+          return;
+        }
+        const next = Math.min(TARGET_VOLUME, audio.volume + step);
+        audio.volume = next;
+        if (next >= TARGET_VOLUME) {
+          window.clearInterval(fadeTimer);
+        }
+      }, 120);
+    };
+
+    const tryStart = () => {
+      if (started && !audio.paused) return;
+      audio.loop = true;
+      const promise = audio.play();
+      if (promise && typeof promise.then === 'function') {
+        promise
+          .then(() => {
+            if (!started) {
+              started = true;
+              fadeInVolume();
+            }
+            cleanupGestureListeners();
+          })
+          .catch(() => {
+            // Browser blocked autoplay until first user gesture; retry silently on interaction
+          });
+      } else {
+        started = true;
+        fadeInVolume();
+        cleanupGestureListeners();
+      }
+    };
+
+    const cleanupGestureListeners = () => {
+      window.removeEventListener('pointerdown', tryStart, true);
+      window.removeEventListener('touchstart', tryStart, true);
+      window.removeEventListener('keydown', tryStart, true);
+      window.removeEventListener('click', tryStart, true);
+    };
+
+    // Attempt immediate pleasant playback on open
+    tryStart();
+
+    // Fallback for strict autoplay policies (starts seamlessly on first interaction)
+    window.addEventListener('pointerdown', tryStart, true);
+    window.addEventListener('touchstart', tryStart, true);
+    window.addEventListener('keydown', tryStart, true);
+    window.addEventListener('click', tryStart, true);
+
+    return () => {
+      window.clearInterval(fadeTimer);
+      cleanupGestureListeners();
+    };
+  }, []);
 
   useEffect(() => {
     let rafId = 0;
@@ -133,6 +205,17 @@ export function App() {
       data-story-chapter={isUnlocked ? '0' : 'login'}
     >
       <div className="cinema-atmosphere" aria-hidden="true" />
+      {/* Invisible looping background audio (zero UI, zero skip/controls) */}
+      <audio
+        ref={bgAudioRef}
+        src="/assets/audio/bg-music.mp3"
+        autoPlay
+        loop
+        preload="auto"
+        playsInline
+        aria-hidden="true"
+        className="hidden"
+      />
       {/* Luxury Golden Scroll Progress Bar (GPU transform, zero scroll re-renders) */}
       <div className="fixed top-0 left-0 right-0 h-[3px] z-50 pointer-events-none bg-black/40">
         <div
